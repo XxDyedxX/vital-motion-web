@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Vital Motion · Acceso privado</title><style>
 :root{color-scheme:dark;--bg:#101827;--panel:#1b273d;--line:#35435d;--muted:#aab7cd;--cyan:#43d5da}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f6fc;font:15px/1.5 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:22px 16px}header{display:flex;align-items:center;gap:12px;padding:0 0 18px;border-bottom:1px solid var(--line)}.logo{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:linear-gradient(130deg,#43d5da,#a173ff);color:#101827;font-weight:900}h1{font-size:28px;line-height:1.2;margin:20px 0 8px}h2{font-size:20px}small,.muted,label{color:var(--muted)}small{display:block}label{display:block;margin:12px 0 5px}.card{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:18px;margin-top:16px}.notice{font-size:13px;border-left:3px solid #a68aff;background:#27213c;padding:12px;border-radius:5px}button,input{font:inherit;border:1px solid #4a5a76;color:inherit;background:#101b2e;border-radius:8px;min-height:46px;padding:10px;width:100%}button{cursor:pointer;font-weight:700;margin-top:12px}button.primary{background:var(--cyan);color:#101827;border-color:var(--cyan)}button:disabled{opacity:.6;cursor:wait}a{color:var(--cyan)}.error{color:#ffb5b5}.row{display:flex;gap:8px;flex-wrap:wrap}.row button{width:auto}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:9px;text-align:left;white-space:nowrap}th{color:var(--muted)}[hidden]{display:none!important}:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
-.program{border:1px solid #43d5da;background:#152e3a;border-radius:12px;padding:15px;margin:18px 0}.program h2{margin:8px 0}.program details{padding:8px;border-top:1px solid #35435d}.program summary{cursor:pointer}.connected{color:#43d5da;font-weight:700;letter-spacing:.7px}</style></head><body><main><header><div class="logo">VM</div><div><strong>VITAL MOTION</strong><small>Web · Alpha 0.2.1 · Programa y acceso</small></div></header><p class="notice">Entorno piloto. No introducir información clínica ni entrenamientos reales. El acceso se habilita únicamente mediante cuentas vinculadas por el administrador.</p>
+.program{border:1px solid #43d5da;background:#152e3a;border-radius:12px;padding:15px;margin:18px 0}.program h2{margin:8px 0}.program details{padding:8px;border-top:1px solid #35435d}.program summary{cursor:pointer}.connected{color:#43d5da;font-weight:700;letter-spacing:.7px}select{font:inherit;color:inherit;background:#101b2e;border:1px solid #4a5a76;border-radius:8px;padding:10px;min-height:46px;width:100%}fieldset{border:1px solid var(--line);border-radius:10px;padding:10px;margin:12px 0;min-width:0}legend{font-weight:700;padding:0 5px}.setline{display:grid;grid-template-columns:22px repeat(3,minmax(0,1fr));gap:5px;align-items:center;margin-top:7px}.setline input{min-width:0;padding:6px;text-align:center}.setline small{text-align:center}details{padding:12px 0;border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:700}#saveMsg{color:#aab7cd}</style></head><body><main><header><div class="logo">VM</div><div><strong>VITAL MOTION</strong><small>Web · Alpha 0.3 · Sincronización de prueba</small></div></header><p class="notice">Entorno piloto. No introducir información clínica ni entrenamientos reales. El acceso se habilita únicamente mediante cuentas vinculadas por el administrador.</p>
 <section id="login" class="card"><h1>Acceso privado</h1><p class="muted">Ingresa con tu cuenta de prueba autorizada.</p><form id="loginForm"><label for="email">Correo electrónico</label><input type="email" id="email" autocomplete="username" required maxlength="254"><label for="password">Contraseña</label><input type="password" id="password" autocomplete="current-password" required><button type="submit" class="primary" id="submit">Iniciar sesión</button></form><p id="loginMsg" role="status" class="error"></p></section>
 <section id="dashboard" hidden class="card"><h1 id="roleTitle">Área privada</h1><p id="status" role="status"></p><div id="content"></div><div class="row"><button id="refresh">Actualizar programa e historial</button><button id="logout">Cerrar sesión</button></div></section><p><a href="./index.html">Volver a la demostración local</a></p><small>Vital Motion · No se conservan las credenciales ni los tokens en el almacenamiento del navegador. Al recargar tendrás que iniciar sesión nuevamente.</small></main>
 <script>
@@ -10,10 +10,52 @@ const q=s=>document.querySelector(s);
 let auth=null,busy=false,expiryTimer=null;
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c])}
 async function request(path,{method="GET",body,token}={}){const headers={apikey:key,"Content-Type":"application/json"};if(token)headers.Authorization="Bearer "+token;let response=await fetch(base+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});let raw=await response.text();if(!response.ok){let e=new Error("Solicitud no completada");e.status=response.status;throw e}return raw?JSON.parse(raw):null}
-function clear(){clearTimeout(expiryTimer);auth=null;q("#dashboard").hidden=true;q("#login").hidden=false;q("#roleTitle").textContent="Área privada";q("#content").replaceChildren();q("#status").textContent="";q("#password").value=""}
+function clear(){clearTimeout(expiryTimer);auth=null;pending=null;demoProgram=null;q("#dashboard").hidden=true;q("#login").hidden=false;q("#roleTitle").textContent="Área privada";q("#content").replaceChildren();q("#status").textContent="";q("#password").value=""}
 function setBusy(v){busy=v;q("#submit").disabled=v;q("#refresh").disabled=v;q("#logout").disabled=v}
 async function read(table,params=""){return request("/rest/v1/"+table+"?"+params,{token:auth.access_token})}
+
+let demoProgram=null,pending=null;
+function attachForm(program,box){
+ demoProgram=program;
+ box.insertAdjacentHTML("afterend",'<section class="card"><h2>Registrar entrenamiento de prueba</h2><p class="muted">Completa las series que quieras guardar. Utiliza solo datos ficticios.</p><label for="workout">Sesión</label><select id="workout">'+program.plan.workouts.map((w,i)=>'<option value="'+i+'">'+esc(w.code)+'</option>').join("")+'</select><form id="record"><div id="exercises"></div><label for="rpe">RPE global (opcional, 0–10)</label><input id="rpe" type="number" min="0" max="10" step="1" inputmode="numeric"><button id="saveWorkout" class="primary" type="submit">Guardar en la nube</button></form><p id="saveMsg" role="status"></p></section>');
+ renderExercises();q("#workout").onchange=renderExercises;q("#record").onsubmit=saveWorkout;
+}
+function renderExercises(){
+ const w=demoProgram.plan.workouts[Number(q("#workout").value)];
+ q("#exercises").innerHTML=w.exercises.map((e,i)=>'<fieldset><legend>'+esc(e.name)+'</legend><small>'+esc(e.sets)+' series · '+esc(e.reps_min)+'–'+esc(e.reps_max)+' reps · RIR '+esc(e.rir)+' · '+esc(e.unit)+(e.load_basis==="por_mancuerna"?" por mancuerna":" total")+'</small><div class="setline"><small>#</small><small>Carga</small><small>Reps</small><small>RIR</small></div>'+Array.from({length:e.sets},(_,j)=>'<div class="setline" data-row data-ex="'+i+'" data-set="'+(j+1)+'"><span>'+(j+1)+'</span>'+[["load","Carga","0","99999","0.001"],["reps","Repeticiones","1","1000","1"],["rir","RIR","0","10","1"]].map(a=>'<input aria-label="'+esc(e.name)+' '+a[1]+' serie '+(j+1)+'" data-v="'+a[0]+'" type="number" min="'+a[2]+'" max="'+a[3]+'" step="'+a[4]+'" inputmode="'+(a[0]==="load"?"decimal":"numeric")+'">').join("")+'</div>').join("")+'</fieldset>').join("");
+}
+function makePayload(){
+ const w=demoProgram.plan.workouts[Number(q("#workout").value)],rows=[];
+ for(const r of q("#record").querySelectorAll("[data-row]")){
+ const v=["load","reps","rir"].map(k=>r.querySelector('[data-v="'+k+'"]').value);
+ if(v.every(x=>x===""))continue;
+ if(v.some(x=>x==="")||!Number.isFinite(+v[0])||+v[0]<0||+v[0]>=100000||!Number.isInteger(+v[1])||+v[1]<1||+v[1]>1000||!Number.isInteger(+v[2])||+v[2]<0||+v[2]>10)throw Error("Completa carga, repeticiones y RIR de cada serie utilizada.");
+ rows.push({exercise_key:w.exercises[Number(r.dataset.ex)].key,set_number:Number(r.dataset.set),load:+v[0],reps:+v[1],rir:+v[2]});
+ }
+ if(!rows.length)throw Error("Registra al menos una serie.");
+ const rpe=q("#rpe").value;
+ if(rpe!==""&&(!Number.isInteger(+rpe)||+rpe<0||+rpe>10))throw Error("RPE debe estar entre 0 y 10.");
+ return {p_id:crypto.randomUUID(),p_program_id:demoProgram.id,p_workout:w.code,p_rpe:rpe===""?null:+rpe,p_sets:rows};
+}
+async function saveWorkout(ev){
+ ev.preventDefault();if(busy||!auth)return;
+ const msg=q("#saveMsg");
+ if(!pending){try{pending=makePayload()}catch(e){msg.textContent=e.message;return}}
+ const token=auth.access_token;
+ q("#workout").disabled=true;q("#record").querySelectorAll("input").forEach(x=>x.disabled=true);
+ setBusy(true);q("#saveWorkout").disabled=true;msg.textContent="Guardando en Supabase…";
+ try{
+ const id=await request("/rest/v1/rpc/vm_save_demo_session",{method:"POST",token,body:pending});
+ if(!auth||auth.access_token!==token)return;
+ if(id!==pending.p_id)throw Error("No se confirmó el identificador");
+ pending=null;
+ try{await load();if(auth&&auth.access_token===token)q("#status").textContent="Entrenamiento guardado en la nube. Visible para el profesional."}catch(e){if(auth&&auth.access_token===token){q("#content").replaceChildren();q("#status").textContent="Entrenamiento guardado. Pulsa Actualizar para consultarlo."}}
+ }catch(e){if(!auth||auth.access_token!==token)return;msg.textContent="No se confirmó el guardado. Reintenta aquí sin recargar la página.";q("#saveWorkout").textContent="Reintentar guardado"}
+ finally{setBusy(false);if(q("#saveWorkout"))q("#saveWorkout").disabled=false}
+}
+
 async function load(){
+demoProgram=null;
 q("#content").replaceChildren();q("#status").textContent="Comprobando permisos…";
 const user=await request("/auth/v1/user",{token:auth.access_token});
 const pairs=await read("vm_pairs","select=id,coach_id,athlete_id,active&active=eq.true");
@@ -30,6 +72,7 @@ if(!auth||!programBox.isConnected)return;
 if(programs.length){
 const program=programs[0];const workouts=Array.isArray(program.plan?.workouts)?program.plan.workouts:[];
 programBox.innerHTML='<small class="connected">PROGRAMA ASIGNADO · CONECTADO A SUPABASE</small><h2>'+esc(program.title)+'</h2><p>Versión '+esc(program.version)+' · '+esc(program.plan?.weeks??"—")+' semanas · '+workouts.length+' sesiones de ejemplo</p>'+workouts.map(w=>'<details><summary>'+esc(w.code)+'</summary><ul>'+ (Array.isArray(w.exercises)?w.exercises:[]).map(e=>'<li>'+esc(e.name)+' · '+esc(e.sets)+' × '+esc(e.reps_min)+'–'+esc(e.reps_max)+' · RIR '+esc(e.rir)+'</li>').join("")+'</ul></details>').join("")+'<small>Solo datos ficticios. No es una prescripción clínica.</small>';
+if(!isCoach&&program.plan?.demo===true&&workouts.length)attachForm(program,programBox);
 }else{programBox.innerHTML='<small>PROGRAMA ASIGNADO</small><p class="error">No se encontró un programa para este vínculo.</p>'}
 }catch(e){if(!auth||!programBox.isConnected)return;programBox.innerHTML='<small>PROGRAMA ASIGNADO</small><p class="error">Error al consultar el programa '+(Number.isInteger(e.status)?'(HTTP '+e.status+')':'(conexión)')+'. Usa Actualizar programa e historial.</p>'}
 try{
@@ -38,15 +81,15 @@ if(!auth||!historyBox.isConnected)return;
 let markup="<h2>Últimas sesiones</h2>";
 if(!sessions.length){markup+="<p class='muted'>No hay sesiones registradas.</p>"}else{
 const ids=sessions.map(s=>s.id).join(",");
-const sets=await read("vm_sets","select=session_id,exercise_name,set_number,side,load,unit,reps,seconds,rir&session_id=in.("+encodeURIComponent(ids)+")&order=set_number.asc&limit=1000");
+const sets=await read("vm_sets","select=session_id,exercise_name,set_number,side,load,unit,load_basis,reps,seconds,rir&session_id=in.("+encodeURIComponent(ids)+")&order=set_number.asc&limit=1000");
 if(!auth||!historyBox.isConnected)return;
-markup+=sessions.map(s=>"<details><summary>"+esc(s.workout_code)+" · "+esc(new Date(s.performed_at).toLocaleDateString("es-EC"))+"</summary><div class='scroll'><table><thead><tr><th>Ejercicio</th><th>Serie</th><th>Lado</th><th>Carga</th><th>Reps / s</th><th>RIR</th></tr></thead><tbody>"+sets.filter(x=>x.session_id===s.id).map(x=>"<tr>"+[x.exercise_name,x.set_number,x.side,x.load+" "+x.unit,x.reps??(x.seconds+" s"),x.rir].map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("")+"</tbody></table></div></details>").join("")
+markup+=sessions.map(s=>"<details><summary>"+esc(s.workout_code)+" · "+esc(new Date(s.performed_at).toLocaleDateString("es-EC"))+"</summary><div class='scroll'><table><thead><tr><th>Ejercicio</th><th>Serie</th><th>Lado</th><th>Carga</th><th>Reps / s</th><th>RIR</th></tr></thead><tbody>"+sets.filter(x=>x.session_id===s.id).map(x=>"<tr>"+[x.exercise_name,x.set_number,x.side,x.load+" "+x.unit+(x.load_basis==="por_mancuerna"?" / manc.":""),x.reps??(x.seconds+" s"),x.rir].map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("")+"</tbody></table></div></details>").join("")
 }
-historyBox.innerHTML=markup+"<p class='muted'>El registro sincronizado aún no está habilitado.</p>";
+historyBox.innerHTML=markup;
 }catch(e){if(!auth||!historyBox.isConnected)return;historyBox.innerHTML='<h2>Últimas sesiones</h2><p class="error">No se pudo consultar el historial '+(Number.isInteger(e.status)?'(HTTP '+e.status+')':'(conexión)')+'.</p>'}
 }
 q("#loginForm").addEventListener("submit",async e=>{e.preventDefault();if(busy)return;setBusy(true);q("#loginMsg").textContent="";try{const email=q("#email").value.trim(),password=q("#password").value;let result=await request("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password}});if(!result?.access_token)throw Error("Sin sesión");auth={access_token:result.access_token};clearTimeout(expiryTimer);expiryTimer=setTimeout(()=>{clear();q("#loginMsg").textContent="La sesión expiró. Vuelve a ingresar."},Math.max(1,Math.min(3600,Number(result.expires_in)||3600)-10)*1000);q("#password").value="";q("#login").hidden=true;q("#dashboard").hidden=false;await load()}catch(err){clear();q("#loginMsg").textContent="No se pudo iniciar sesión o consultar los permisos. Comprueba las credenciales, la activación de la cuenta y la conexión."}finally{setBusy(false)}});
-q("#refresh").onclick=async()=>{if(!auth||busy)return;setBusy(true);try{await load()}catch(e){if(e.status===401){clear();q("#loginMsg").textContent="Sesión no válida. Vuelve a ingresar."}else{q("#status").textContent="No se pudo actualizar el historial."}}finally{setBusy(false)}};
-q("#logout").onclick=async()=>{if(!auth||busy)return;setBusy(true);try{await request("/auth/v1/logout?scope=local",{method:"POST",token:auth.access_token})}catch(e){}finally{clear();setBusy(false)}};
+q("#refresh").onclick=async()=>{if(!auth||busy)return;if(pending){q("#status").textContent="Primero reintenta el guardado pendiente.";return;}setBusy(true);try{await load()}catch(e){if(e.status===401){clear();q("#loginMsg").textContent="Sesión no válida. Vuelve a ingresar."}else{q("#status").textContent="No se pudo actualizar el historial."}}finally{setBusy(false)}};
+q("#logout").onclick=async()=>{if(!auth||busy)return;if(pending&&!confirm("Hay un guardado sin confirmar. ¿Cerrar sesión de todas formas?"))return;setBusy(true);try{await request("/auth/v1/logout?scope=local",{method:"POST",token:auth.access_token})}catch(e){}finally{clear();setBusy(false)}};
 window.addEventListener("pagehide",()=>{clear()});
 </script></body></html>
