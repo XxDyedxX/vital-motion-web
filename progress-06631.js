@@ -31,17 +31,17 @@ function analyze(sessions,series){
 function metric(label,value){const d=el("div",undefined,"vm4-metric");d.append(el("small",label),el("strong",value));return d}
 function graph(group,metricKey="peak"){
  const wrap=el("div");const entries=group.entries,byTime=metricKey==="mean",unit=byTime?"s":group.unit,metricLabel=byTime?"Duración media por serie":"Carga máxima registrada";wrap.append(el("h3",metricLabel+" · "+unit));
- if(entries.length<2){wrap.append(el("p","Solo hay un registro de este ejercicio: referencia inicial, no tendencia.","muted"));return wrap}
+ if(!entries.length)return wrap;if(entries.length===1)wrap.append(el("p","Un único registro: referencia inicial, no tendencia.","muted"));
  const ns="http://www.w3.org/2000/svg";const svg=document.createElementNS(ns,"svg");
  svg.setAttribute("viewBox","0 0 340 182");svg.setAttribute("role","img");svg.setAttribute("aria-label",metricLabel+" por sesión en "+unit);svg.setAttribute("class","vm4-chart");
  const node=(tag,attrs,label)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(label!==undefined)e.textContent=label;return e};
  const lo0=Math.min(...entries.map(e=>e[metricKey])),hi0=Math.max(...entries.map(e=>e[metricKey]));
  const pad=(hi0-lo0||Math.max(hi0*.1,1))*.18;const lo=Math.max(0,lo0-pad),hi=hi0+pad;
- const points=entries.map((e,i)=>[48+i*268/(entries.length-1),140-(e[metricKey]-lo)/(hi-lo)*112]);
+ const points=entries.map((e,i)=>[entries.length===1?182:48+i*268/(entries.length-1),140-(e[metricKey]-lo)/(hi-lo)*112]);
  for(const y of [28,84,140]){svg.append(node("line",{x1:48,y1:y,x2:316,y2:y,stroke:"#35435d"}));svg.append(node("text",{x:43,y:y+4,"text-anchor":"end"},fmt(lo+(140-y)/112*(hi-lo))))}
- svg.append(node("polyline",{points:points.map(p=>p.join(",")).join(" "),fill:"none",stroke:byTime?"#b1a0ff":"#43d5da","stroke-width":2.5}));
+ if(entries.length>1)svg.append(node("polyline",{points:points.map(p=>p.join(",")).join(" "),fill:"none",stroke:byTime?"#b1a0ff":"#43d5da","stroke-width":2.5}));
  points.forEach(([x,y],i)=>{const dot=node("circle",{cx:x,cy:y,r:3.5,fill:byTime?"#b1a0ff":"#43d5da"});dot.append(node("title",{},day(entries[i].session.performed_at)+": "+fmt(entries[i][metricKey])+" "+unit));svg.append(dot)});
- svg.append(node("text",{x:48,y:160,"text-anchor":"start"},"Primera"));svg.append(node("text",{x:316,y:160,"text-anchor":"end"},"Última"));
+ if(entries.length===1)svg.append(node("text",{x:182,y:160,"text-anchor":"middle"},"Única sesión"));else{svg.append(node("text",{x:48,y:160,"text-anchor":"start"},"Primera"));svg.append(node("text",{x:316,y:160,"text-anchor":"end"},"Última"))}
  wrap.append(svg,el("small",metricLabel+" por sesión ("+unit+"). Separación uniforme por registro, no por días."));
  return wrap;
 }
