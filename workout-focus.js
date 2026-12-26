@@ -1,0 +1,195 @@
+/* Vital Motion Alpha 0.6.6.2.1 — Focus experience; preserve existing recording and timer logic. */
+(function(){
+"use strict";
+const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n};
+const button=(text,fn,cls)=>{const b=E("button",text,cls);b.type="button";b.addEventListener("click",fn);return b};
+const fmt=n=>Number(n).toLocaleString("es-EC",{maximumFractionDigits:3});
+const bases={total:"Carga total",por_mancuerna:"Por mancuerna",por_lado:"Por lado",asistencia:"Asistencia",carga_adicional:"Carga adicional"};
+const stamp=t=>new Date(t).toLocaleString("es-EC",{timeZone:"America/Guayaquil",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+function validValues(v){
+ return v.length===3&&v.every(x=>x!=="")&&Number.isFinite(+v[0])&&+v[0]>=0&&+v[0]<=99999&&Math.abs(+v[0]*1000-Math.round(+v[0]*1000))<0.0001&&Number.isInteger(+v[1])&&+v[1]>=1&&+v[1]<=1000&&Number.isInteger(+v[2])&&+v[2]>=0&&+v[2]<=10;
+}
+function latestReference(ex,sessions,series){
+ const matches=series.filter(r=>r.exercise_key===ex.key&&r.unit===ex.unit&&r.load_basis===ex.load_basis&&r.side==="bilateral"&&r.seconds==null&&r.reps!=null&&r.load!=null&&Number.isFinite(+r.load)&&(r.equipment??"")===(ex.equipment??"")&&(r.load_context??"")===(ex.load_context??""));
+ const dates=sessions.slice().sort((a,b)=>Date.parse(b.performed_at)-Date.parse(a.performed_at));
+ for(const s of dates){const rows=matches.filter(r=>r.session_id===s.id).sort((a,b)=>a.set_number-b.set_number);if(rows.length)return {session:s,rows}}
+ return null;
+}
+function restDecision({end,manualPending,alreadyConfirmed,now}){
+ if(alreadyConfirmed)return {action:"edit",manualPending};
+ if(manualPending)return {action:end>now?"keep":"manual-finished",manualPending:false};
+ if(end>now)return {action:"keep",manualPending:false};
+ return {action:"start",manualPending:false};
+}
+function prescribedRest(ex){return Number.isInteger(ex?.rest_seconds)&&ex.rest_seconds>=15&&ex.rest_seconds<=600?ex.rest_seconds:120}
+function safeVideo(url){return typeof url==="string"&&url.length<=1000&&/^https:\/\/((www\.)?youtube\.com|youtu\.be|(www\.)?vimeo\.com|player\.vimeo\.com|(www\.)?muscleandstrength\.com|(www\.)?catalystathletics\.com)\/[^\s\\]+$/.test(url)}
+function mount({form,program,sessions,series,renderExercises,programs=[]}){
+ const section=form.closest("section"),workout=section.querySelector("#workout"),exercises=form.querySelector("#exercises"),rpe=form.querySelector("#rpe"),message=section.querySelector("#saveMsg");
+ if(!workout||!exercises||!rpe||!message)throw Error("Formulario incompleto");
+ form.noValidate=true;section.classList.add("vm64-workout","vm-focus");
+ const title=section.querySelector("h2");if(title)title.textContent="Mi entrenamiento";
+ const intro=title?.nextElementSibling;if(intro)intro.textContent="Confirma tus series y guarda la sesión al terminar.";
+ let current=0,selected=Number(workout.value),cards=[],locked=false,end=0,interval=null,duration=120,manualPending=false,finished=false;const restOverrides=new Map();
+ const top=E("div",undefined,"vm64-overview"),counter=E("strong"),bar=E("div",undefined,"vm64-progress"),fill=E("div");bar.append(fill);bar.setAttribute("role","progressbar");bar.setAttribute("aria-label","Series confirmadas");bar.setAttribute("aria-valuemin","0");
+ top.append(E("small","Progreso del entrenamiento"),counter,bar);
+ const chooser=E("label","Ir a ejercicio"),jump=E("select"),jumpRow=E("div",undefined,"vm-focus-jump");jump.id="vm64-jump";chooser.htmlFor=jump.id;jumpRow.append(chooser,jump);top.append(jumpRow);
+ const timer=E("section",undefined,"vm64-timer"),time=E("strong","02:00"),timerNote=E("small","Descanso de referencia · ajustable"),timerRow=E("div",undefined,"vm64-timer-row"),durationSelect=E("select");durationSelect.setAttribute("aria-label","Duración del descanso");
+ [30,60,90,120,150,180,240,300].forEach(n=>{const opt=E("option",n+" s");opt.value=String(n);durationSelect.append(opt)});durationSelect.value="120";const restLabel=E("small","Referencia: 120 s","vm662-rest-label");
+ durationSelect.addEventListener("change",()=>{duration=+durationSelect.value;restOverrides.set(selected+":"+current,duration);if(!end&&!finished)paintTimer();if(end>Date.now())timerNote.textContent="Descanso en curso · ajuste para el próximo descanso."});
+ function configureRest(i){const e=program.plan.workouts[selected].exercises[i];const target=prescribedRest(e);duration=restOverrides.get(selected+":"+i)??target;
+ durationSelect.replaceChildren();for(const n of [...new Set([15,30,60,90,120,150,180,240,300,360,480,600,target,duration])].sort((a,b)=>a-b)){const opt=E("option",n+" s");opt.value=String(n);durationSelect.append(opt)}durationSelect.value=String(duration);
+ restLabel.textContent=(e.rest_seconds===target?"Prescrito: ":"Referencia: ")+target+" s"+(duration!==target?" · Ajustado a "+duration+" s":"")+" para "+e.name;
+ if(!end){finished=false;timer.classList.remove("vm64-timer-done");timerNote.textContent="Listo para el próximo descanso";paintTimer()}
+ }
+ const timerHead=E("div",undefined,"vm64-timer-head");timerHead.append(E("small","Descanso"),time);
+ const startButton=button("Iniciar",()=>startTimer(true)),stopButton=button("Detener",resetTimer);timerRow.append(startButton,stopButton);const settings=E("details",undefined,"vm-focus-rest-settings");settings.append(E("summary","Ajustar descanso"),restLabel,durationSelect);const timerMain=E("div",undefined,"vm-focus-timer-main");timerMain.append(timerHead,timerRow);timer.append(timerMain,timerNote,settings);stopButton.hidden=true;
+ const nav=E("div",undefined,"vm64-ex-nav"),prev=button("← Anterior",()=>show(current-1)),next=button("Siguiente →",()=>show(current+1));nav.append(prev,next);
+ form.insertBefore(top,exercises);form.insertBefore(timer,exercises);exercises.after(nav);nav.after(message);
+ function stopInterval(){if(interval!==null){clearInterval(interval);interval=null}}
+ function paintTimer(){
+ if(!section.isConnected){stopInterval();return}
+ const left=end?Math.max(0,Math.ceil((end-Date.now())/1000)):finished?0:duration;
+ time.textContent=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
+ if(end&&left===0){end=0;finished=true;stopInterval();startButton.textContent="Iniciar";stopButton.hidden=true;timerNote.textContent="Descanso finalizado";timer.classList.add("vm64-timer-done")}
+ }
+ function startTimer(manual=false){manualPending=manual;finished=false;end=Date.now()+duration*1000;startButton.textContent="Reiniciar";stopButton.hidden=false;timer.classList.remove("vm64-timer-done");timerNote.textContent=(manual?"Manual":"Automático")+" · "+program.plan.workouts[selected].exercises[current].name;stopInterval();paintTimer();interval=setInterval(paintTimer,250)}
+ function resetTimer(){end=0;manualPending=false;finished=false;startButton.textContent="Iniciar";stopButton.hidden=true;stopInterval();timer.classList.remove("vm64-timer-done");timerNote.textContent="Descanso de referencia · ajustable";paintTimer()}
+ function rows(){return [...exercises.querySelectorAll("[data-row]")]}
+ function fields(r){return [...r.querySelectorAll("input[data-v]")]}
+ function values(r){return fields(r).map(x=>x.value)}
+ function dirty(){return rpe.value!==""||rows().some(r=>r.dataset.omitted||values(r).some(v=>v!==""))}
+ function setProgress(){
+ const all=rows().filter(r=>!r.hidden),done=all.filter(r=>r.dataset.confirmed==="yes").length,omitted=all.filter(r=>r.dataset.omitted).length,extra=all.filter(r=>r.dataset.extra==="yes"&&r.dataset.confirmed==="yes").length;
+ counter.textContent=(done+omitted)+"/"+all.length+" resueltas · "+done+" realizadas"+(omitted?" · "+omitted+" omitidas":"")+(extra?" · "+extra+" extra":"");fill.style.width=(all.length?100*(done+omitted)/all.length:0)+"%";bar.setAttribute("aria-valuemax",String(all.length));bar.setAttribute("aria-valuenow",String(done+omitted));bar.setAttribute("aria-label","Series resueltas: realizadas u omitidas");
+ for(const [i,c] of cards.entries()){
+ const rr=[...c.querySelectorAll("[data-row]")].filter(r=>!r.hidden);const n=rr.filter(r=>r.dataset.confirmed==="yes").length,o=rr.filter(r=>r.dataset.omitted).length;
+ const ex=program.plan.workouts[selected].exercises[i];jump.options[i].textContent=ex.name+" · "+n+" realizadas"+(o?" / "+o+" omitidas":"");
+ const caption=c.querySelector(".vm64-count");if(caption)caption.textContent="Ejercicio "+(i+1)+" de "+cards.length+" · "+n+" realizadas"+(o?" · "+o+" omitidas":"");
+ }
+ }
+ function show(i,scroll=false){
+ if(i<0||i>=cards.length)return;const changed=current!==i;current=i;cards.forEach((c,j)=>{c.hidden=j!==i;if(changed)c.querySelectorAll(".vm-focus-guide,.vm66-adapt").forEach(d=>d.open=false)});jump.value=String(i);prev.disabled=i===0;next.disabled=i===cards.length-1;configureRest(i);
+ if(scroll)cards[i].scrollIntoView({block:"nearest",behavior:"auto"});
+ }
+ jump.addEventListener("change",()=>show(Number(jump.value)));
+ function decorate(){
+ cards=[...exercises.querySelectorAll("fieldset")];jump.replaceChildren();
+ const w=program.plan.workouts[selected];
+ cards.forEach((card,i)=>{
+ const ex=w.exercises[i];card.classList.add("vm64-exercise");card.setAttribute("aria-label",ex.name);
+ const oldLegend=card.querySelector("legend"),oldPrescription=oldLegend?.nextElementSibling;
+ if(oldLegend)oldLegend.remove();if(oldPrescription&&oldPrescription.tagName==="SMALL")oldPrescription.remove();
+ const head=E("div",undefined,"vm64-ex-head"),titleRow=E("div",undefined,"vm-focus-title"),nameBlock=E("div");
+ const guidePanel=E("details",undefined,"vm-focus-guide"),guideSummary=E("summary","Guía del ejercicio");
+ guidePanel.append(guideSummary);
+ const guideToggle=button("Guía",()=>{guidePanel.open=!guidePanel.open;if(guidePanel.open)guidePanel.scrollIntoView({block:"nearest",behavior:"auto"})},"vm-focus-guide-button");
+ guideToggle.setAttribute("aria-expanded","false");guidePanel.id="vm-focus-guide-"+i;guideToggle.setAttribute("aria-controls",guidePanel.id);
+ guidePanel.addEventListener("toggle",()=>{guideToggle.setAttribute("aria-expanded",String(guidePanel.open));guideToggle.textContent=guidePanel.open?"Cerrar guía":"Guía"});
+ nameBlock.append(E("h3",ex.name),E("p",ex.sets+" × "+ex.reps_min+"–"+ex.reps_max+" reps · RIR "+ex.rir,"vm-focus-dose"));titleRow.append(nameBlock,guideToggle);
+ head.append(E("small",undefined,"vm64-count"),titleRow);card.prepend(head);
+ const validTempo=typeof ex.tempo==="string"&&/^(10|[0-9])-(10|[0-9])-(10|[0-9])-(10|[0-9])$/.test(ex.tempo)&&ex.tempo!=="0-0-0-0";
+ const facts=E("div",undefined,"vm-focus-facts");
+ facts.append(E("small",ex.unit+" · "+(bases[ex.load_basis]||ex.load_basis)),E("small",(ex.rest_seconds===prescribedRest(ex)?"Descanso: ":"Referencia: ")+prescribedRest(ex)+" s"));
+ if(validTempo){const t=E("small","Tempo "+ex.tempo);t.title="Excéntrica · pausa en elongación · concéntrica · pausa en acortamiento";facts.append(t)}
+ const advanced=E("div",undefined,"vm662-athlete");
+ if(validTempo){advanced.append(E("strong","Tempo "+ex.tempo));const phases=E("div",undefined,"vm662-tempo");ex.tempo.split("-").forEach((n,j)=>{const b=E("div");b.append(E("strong",n+" s"),E("small",["Excéntrica","Pausa elong.","Concéntrica","Pausa acort."][j]));phases.append(b)});advanced.append(phases)}
+ if(safeVideo(ex.video_url)){const link=E("a","Ver demostración asignada ↗","vm641-video");link.href=ex.video_url;link.target="_blank";link.rel="noopener noreferrer";advanced.append(link,E("small","Referencia externa elegida por el profesional."))}
+ if(advanced.childNodes.length)guidePanel.append(advanced);
+ if(window.VitalMotionExerciseGuide)guidePanel.append(window.VitalMotionExerciseGuide.mount(ex));
+ else guidePanel.append(E("p","Guía visual no disponible.","muted"));
+ // Clinical instructions are never hidden: existing plans do not distinguish critical from optional cues.
+ const cue=typeof ex.cues==="string"&&ex.cues.trim()?E("div",undefined,"vm-focus-cue"):null;
+ if(cue)cue.append(E("small","Indicaciones del profesional"),E("p",ex.cues,"vm662-cues"));
+ head.after(guidePanel);
+ guidePanel.after(facts);if(cue)facts.after(cue);
+ const option=E("option",ex.name);option.value=String(i);jump.append(option);
+ const ref=latestReference(ex,sessions,series),refBox=E("div",undefined,"vm64-reference");refBox.append(E("small","Último registro comparable"));
+ if(ref){
+ const last=ref.rows[ref.rows.length-1];refBox.append(E("strong",fmt(last.load)+" "+last.unit+" × "+last.reps+" reps · RIR "+(last.rir??"—")),E("small",stamp(ref.session.performed_at)+" · "+ref.session.workout_code));
+ const prevPlan=programs.find(p=>p.id===ref.session.program_id),prevEx=prevPlan?.plan?.workouts?.find(w=>w.code===ref.session.workout_code)?.exercises?.find(e=>e.key===ex.key);
+ if(prevEx&&(prevEx.tempo??"")!==(ex.tempo??""))refBox.append(E("small","Tempo anterior: "+(prevEx.tempo??"no prescrito")+" · actual: "+(ex.tempo??"no prescrito")+". Compara la carga con cautela."));
+ else if(!prevEx&&ex.tempo)refBox.append(E("small","No se pudo verificar el tempo de la sesión anterior."));
+ const copy=button("Usar carga",()=>{
+ if(locked)return;
+ const r=[...card.querySelectorAll("[data-row]")].find(row=>!row.hidden&&!row.dataset.omitted&&row.dataset.confirmed!=="yes"&&row.querySelector('[data-v="load"]').value==="");
+ if(!r){message.textContent="No hay una serie pendiente con carga vacía.";return}
+ const old=ref.rows.find(x=>Number(x.set_number)===Number(r.dataset.set));
+ if(!old){message.textContent="No hay una carga anterior para esa serie. Introdúcela manualmente.";return}
+ r.querySelector('[data-v="load"]').value=String(old.load);
+ message.textContent="Carga copiada como referencia. Introduce las repeticiones y el RIR reales.";
+ r.querySelector('[data-v="reps"]').focus();
+ },"vm64-copy");copy.dataset.editAction="true";refBox.append(copy);
+ }else refBox.append(E("p","No hay un registro comparable en el historial consultado.","muted"));
+ (cue||facts).after(refBox);
+ const header=card.querySelector(".setline");if(header){header.classList.add("vm64-set-header");header.append(E("small","OK"))}
+ for(const r of card.querySelectorAll("[data-row]")){
+ r.classList.add("vm64-set-row");r.dataset.confirmed="no";r.dataset.everConfirmed="no";if(Number(r.dataset.set)>ex.sets){r.dataset.extra="yes";r.hidden=true;r.firstElementChild.textContent="+"+r.dataset.set;r.firstElementChild.title="Serie adicional";}
+ const mark=button("✓",()=>{
+ if(locked)return;
+ if(r.dataset.omitted){delete r.dataset.omitted;r.classList.remove("vm66-omitted");fields(r).forEach(x=>x.disabled=false);mark.textContent="✓";mark.setAttribute("aria-label","Confirmar serie "+r.dataset.set);setProgress();message.textContent="Serie reincorporada.";return;}
+ if(r.dataset.confirmed==="yes"){
+ message.textContent="Serie abierta para edición. Confírmala nuevamente al terminar.";
+ r.dataset.confirmed="no";fields(r).forEach(x=>x.disabled=false);mark.setAttribute("aria-pressed","false");mark.setAttribute("aria-label","Confirmar serie "+r.dataset.set);r.classList.remove("vm64-confirmed");setProgress();return;
+ }
+ if(!validValues(values(r))||fields(r).some(x=>!x.checkValidity())){message.textContent="Completa carga, repeticiones y RIR válidos antes de confirmar la serie "+r.dataset.set+".";const bad=fields(r).find(x=>x.value===""||!x.checkValidity());bad?.focus();return}
+ r.dataset.confirmed="yes";fields(r).forEach(x=>x.disabled=true);mark.setAttribute("aria-pressed","true");mark.setAttribute("aria-label","Editar serie "+r.dataset.set);r.classList.add("vm64-confirmed");const decision=restDecision({end,manualPending,alreadyConfirmed:r.dataset.everConfirmed==="yes",now:Date.now()});
+ r.dataset.everConfirmed="yes";manualPending=decision.manualPending;
+ if(decision.action==="start"){configureRest(i);startTimer();message.textContent="Serie "+r.dataset.set+" confirmada. Descanso iniciado."}
+ else if(decision.action==="keep")message.textContent="Serie "+r.dataset.set+" confirmada. El descanso en curso se conserva.";
+ else if(decision.action==="manual-finished")message.textContent="Serie "+r.dataset.set+" confirmada. El descanso manual ya finalizó.";
+ else message.textContent="Serie "+r.dataset.set+" corregida. El descanso no se reinicia.";
+ setProgress();
+ },"vm64-check");mark.dataset.editAction="true";mark.setAttribute("aria-label","Confirmar serie "+r.dataset.set);mark.setAttribute("aria-pressed","false");r.append(mark);
+ for(const x of fields(r)){x.autocomplete="off";x.addEventListener("input",()=>{message.textContent=""})}
+ }
+ const adapt=E("details",undefined,"vm66-adapt");adapt.append(E("summary","Adaptar ejercicio"),E("small","La prescripción original se conserva. Registra únicamente lo realizado."));
+ const reason=E("select");reason.setAttribute("aria-label","Motivo de omisión");
+ for(const [v,l] of [["","Seleccionar motivo"],["fatiga","Fatiga"],["dolor","Dolor"],["tiempo","Falta de tiempo"],["equipo","Equipo no disponible"],["otro","Otro motivo"]]){const o=E("option",l);o.value=v;reason.append(o)}
+ reason.dataset.editAction="true";
+ const pendingRows=()=>[...card.querySelectorAll("[data-row]")].filter(r=>!r.hidden&&r.dataset.extra!=="yes"&&!r.dataset.omitted&&r.dataset.confirmed!=="yes");
+ function omit(all){
+ if(locked)return;if(!reason.value){message.textContent="Selecciona el motivo de omisión.";reason.focus();return}
+ const list=pendingRows();if(!list.length){message.textContent="No hay series prescritas pendientes.";return}
+ const chosen=all?list:list.slice(0,1);if(chosen.some(r=>values(r).some(v=>v!==""))&&!confirm("Descartar los valores introducidos en las series que se omitirán?"))return;
+ for(const r of chosen){r.dataset.omitted=reason.value;r.classList.add("vm66-omitted");fields(r).forEach(x=>{x.value="";x.disabled=true});const mark=r.querySelector(".vm64-check");mark.textContent="↶";mark.setAttribute("aria-label","Reincorporar serie "+r.dataset.set)}
+ if(reason.value==="dolor")message.textContent="Omisión registrada por dolor. No aumentes la carga para compensar; consulta a tu profesional.";
+ else message.textContent=chosen.length+" serie(s) omitidas. Puedes reincorporarlas con ↶.";
+ setProgress();
+ }
+ const controls=E("div",undefined,"row"),add=button("+ Añadir serie extra",()=>{
+ if(locked)return;
+ if([...card.querySelectorAll("[data-row]")].some(r=>r.dataset.omitted==="dolor")){message.textContent="No añadas series si has omitido por dolor. Consulta al profesional.";return}
+ const r=card.querySelector('[data-extra="yes"][hidden]');
+ if(!r){message.textContent="Límite de series extra autorizadas alcanzado.";return}
+ r.hidden=false;setProgress();r.querySelector("input")?.focus();
+ },"vm66-extra");
+ const one=button("Omitir próxima serie",()=>omit(false)),all=button("Omitir ejercicio pendiente",()=>omit(true));
+ for(const b of [add,one,all])b.dataset.editAction="true";
+ if((ex.extra_sets??0)>0)adapt.append(E("small","Series extra autorizadas: "+ex.extra_sets),add);else adapt.append(E("small","Sin series extra autorizadas por el profesional."));
+ adapt.append(reason,controls);controls.append(one,all);card.append(adapt);
+ });
+ setProgress();show(0);
+ }
+ function validate(){
+ for(const r of rows()){
+ if(r.hidden||r.dataset.omitted)continue;
+ const v=values(r);
+ if(v.every(x=>x==="")&&r.dataset.confirmed!=="yes")continue;
+ if(!validValues(v)||r.dataset.confirmed!=="yes"){
+ show(Number(r.dataset.ex),true);
+ throw Error("Revisa y confirma las series introducidas antes de guardar. Puedes dejar las demás en blanco.");
+ }
+ }
+ if(!rows().some(r=>r.dataset.confirmed==="yes"||r.dataset.omitted))throw Error("Confirma al menos una serie o registra una omisión antes de guardar.");
+ }
+ function lock(){locked=true;form.querySelectorAll("[data-edit-action]").forEach(x=>x.disabled=true);workout.disabled=true}
+ workout.onchange=()=>{
+ if(locked){workout.value=String(selected);return}
+ if(dirty()&&!confirm("Cambiar de sesión descartará las series no guardadas. ¿Continuar?")){workout.value=String(selected);return}
+ selected=Number(workout.value);restOverrides.clear();rpe.value="";message.textContent="";resetTimer();renderExercises();decorate();
+ };
+ decorate();
+ return Object.freeze({validate,lock,dirty,dispose:stopInterval});
+}
+window.VitalMotionWorkout=Object.freeze({mount,latestReference,validValues,restDecision,prescribedRest,safeVideo});
+})();
