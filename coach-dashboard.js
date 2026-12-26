@@ -1,0 +1,98 @@
+/* Vital Motion 0.6.5 — read-only professional decision support. */
+(function(){
+"use strict";
+const E=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);if(cls)e.className=cls;return e};
+const button=(text,fn)=>{const b=E("button",text);b.type="button";b.addEventListener("click",fn);return b};
+const zone="America/Guayaquil";
+function day(t){const d=new Date(t);if(!Number.isFinite(d.getTime()))return null;const parts=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d);const get=k=>parts.find(p=>p.type===k)?.value;return get("year")+"-"+get("month")+"-"+get("day")}
+function offsetDay(date,n){const d=new Date(date+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+const num=n=>Number(n).toLocaleString("es-EC",{maximumFractionDigits:1});
+const timestamp=t=>new Date(t).toLocaleString("es-EC",{timeZone:zone,day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+function auditSession(session,programs,series,seriesComplete=true){
+ const program=programs.find(p=>p.id===session.program_id);
+ const w=program?.plan?.workouts?.find(x=>x.code===session.workout_code);
+ const rows=series.filter(r=>r.session_id===session.id);
+ const base={session,program,rows,expected:null,recorded:null,repComparable:0,repIn:0,rirComparable:0,rirExact:0,rirBelow:0,rirAbove:0,missing:0,other:0,exerciseRows:[],status:"unknown"};
+ if(!seriesComplete||session.format!=="completa"||!Array.isArray(w?.exercises)||!w.exercises.length)return base;
+ const a={...base,expected:0,recorded:0,status:"known"};
+ const used=new Set();
+ for(const e of w.exercises){
+ if(!Number.isInteger(e.sets)||e.sets<1)return base;
+ const item={name:e.name,expected:e.sets,recorded:0,repComparable:0,repIn:0,rirComparable:0,rirBelow:0,rirAbove:0,rirExact:0};
+ a.expected+=e.sets;const seen=new Set();
+ for(const r of rows){
+ if(r.exercise_key!==e.key||r.side!=="bilateral"||r.seconds!=null||r.unit!==e.unit||r.load_basis!==e.load_basis)continue;
+ const n=Number(r.set_number);
+ if(!Number.isInteger(n)||n<1||n>e.sets||seen.has(n))continue;
+ seen.add(n);used.add(r);item.recorded++;
+ if(r.reps!=null&&Number.isFinite(+r.reps)&&Number.isFinite(e.reps_min)&&Number.isFinite(e.reps_max)){
+ item.repComparable++;if(+r.reps>=e.reps_min&&+r.reps<=e.reps_max)item.repIn++;
+ }
+ if(r.rir!=null&&Number.isFinite(+r.rir)&&Number.isFinite(e.rir)){
+ item.rirComparable++;if(+r.rir===e.rir)item.rirExact++;else if(+r.rir<e.rir)item.rirBelow++;else item.rirAbove++;
+ }
+ }
+ for(const k of ["recorded","repComparable","repIn","rirComparable","rirExact","rirBelow","rirAbove"])a[k]+=item[k];
+ a.exerciseRows.push(item);
+ }
+ a.missing=a.expected-a.recorded;a.other=rows.length-used.size;
+ return a;
+}
+function summarize({sessions,series,programs,days,now,historyComplete=true}){
+ const today=day(now),start=offsetDay(today,1-days);
+ const period=sessions.filter(s=>{const d=day(s.performed_at);return d&&d>=start&&d<=today}).sort((a,b)=>Date.parse(b.performed_at)-Date.parse(a.performed_at));
+ const ids=new Set(period.map(s=>s.id)),r=series.filter(s=>ids.has(s.session_id));
+ const incomplete=!historyComplete||series.length>=1000;
+ const audits=period.map(s=>auditSession(s,programs,r,!incomplete));
+ const known=audits.filter(a=>a.status==="known");
+ const sum=k=>known.reduce((n,a)=>n+a[k],0);
+ const rpes=period.filter(s=>s.rpe!==null&&s.rpe!==undefined&&Number.isFinite(+s.rpe)).map(s=>+s.rpe);
+ const timeline=Array.from({length:days},(_,i)=>{const date=offsetDay(start,i);return {date,count:period.filter(s=>day(s.performed_at)===date).length}});
+ return {today,start,period,series:r,audits,known,daysActive:timeline.filter(d=>d.count>0).length,timeline,rpe:rpes.length?rpes.reduce((a,b)=>a+b,0)/rpes.length:null,rpeCount:rpes.length,expected:sum("expected"),recorded:sum("recorded"),repComparable:sum("repComparable"),repIn:sum("repIn"),rirComparable:sum("rirComparable"),rirExact:sum("rirExact"),rirBelow:sum("rirBelow"),rirAbove:sum("rirAbove"),incomplete,windowLimited:sessions.length>=30&&(!sessions[29]||day(sessions[29].performed_at)>=start)};
+}
+function metric(label,value,detail){const e=E("div",undefined,"vm65-metric");e.append(E("small",label),E("strong",value));if(detail)e.append(E("small",detail));return e}
+function progress(label,a,b,detail){const wrap=E("div",undefined,"vm65-measure"),row=E("div",undefined,"vm65-line"),track=E("div",undefined,"vm65-track"),fill=E("div");row.append(E("strong",label),E("span",b?num(100*a/b)+"%":"—"));fill.style.width=(b?100*a/b:0)+"%";track.append(fill);track.setAttribute("role","progressbar");track.setAttribute("aria-label",label);track.setAttribute("aria-valuenow",String(b?Math.round(100*a/b):0));wrap.append(row,track,E("small",detail));return wrap}
+function auditCard(a){
+ const d=E("details",undefined,"vm65-audit"),s=E("summary");
+ s.append(E("span",a.session.workout_code),E("small",timestamp(a.session.performed_at)+" · "+(a.program?"v"+a.program.version:"Versión no disponible")));
+ d.append(s);
+ d.append(E("p","RPE global: "+(a.session.rpe??"Sin registro")+" · "+a.rows.length+" series consultadas","muted"));
+ if(a.status!=="known"){d.append(E("p","No se compara esta sesión: falta su prescripción original, no es de formato completo o el historial de series es incompleto.","muted"));return d}
+ d.append(progress("Cobertura de series",a.recorded,a.expected,a.recorded+" de "+a.expected+" series prescritas con registro comparable"));
+ const table=E("div",undefined,"vm65-audit-grid");
+ for(const x of a.exerciseRows){const item=E("div",undefined,"vm65-audit-ex");item.append(E("strong",x.name),E("small",x.recorded+"/"+x.expected+" series · "+x.repIn+"/"+x.repComparable+" en rango de reps"),E("small","RIR: "+x.rirBelow+" por debajo · "+x.rirExact+" igual · "+x.rirAbove+" por encima"));table.append(item)}
+ d.append(table);
+ if(a.other)d.append(E("small",a.other+" registros sin correspondencia exacta con la prescripción; no se cuentan como cobertura."));
+ return d;
+}
+function mount({programs,sessions,series,historyComplete,onNavigate}){
+ const panel=E("section",undefined,"vm65-panel"),head=E("div",undefined,"vm65-heading"),switcher=E("div",undefined,"vm65-range");
+ head.append(E("div",undefined,"vm65-head-text"));head.firstChild.append(E("small","SEGUIMIENTO PROFESIONAL","connected"),E("h2","Resumen de entrenamiento"));
+ let days=7;
+ const buttons=[7,28].map(n=>{const b=button(n+" días",()=>{days=n;render()});switcher.append(b);return b});
+ head.append(switcher);panel.append(head);
+ const body=E("div");panel.append(body);
+ function render(){
+ buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(days===[7,28][i])));
+ const a=summarize({sessions,series,programs,days,now:Date.now(),historyComplete});
+ body.replaceChildren();
+ if(a.incomplete||a.windowLimited)body.append(E("p","Consulta parcial: el historial no se cargó por completo o se alcanzó su límite. No extrapoles estos resultados al periodo completo.","vm65-warning"));
+ const metrics=E("div",undefined,"vm65-metrics");metrics.append(metric("Sesiones registradas",a.period.length),metric("Días con registro",a.daysActive+"/"+days),metric("Series consultadas",a.series.length),metric("RPE global medio",a.rpe===null?"—":num(a.rpe),a.rpeCount+" sesiones con RPE"));body.append(metrics);
+ const activity=E("section",undefined,"vm6-card vm65-activity");activity.append(E("h3","Actividad por día"));
+ const grid=E("div",undefined,"vm65-calendar");grid.style.gridTemplateColumns="repeat(7,minmax(0,1fr))";
+ for(const x of a.timeline){const cell=E("div",undefined,"vm65-day"+(x.count?" vm65-day-active":""));cell.title=x.date+": "+x.count+" sesiones";cell.setAttribute("aria-label",cell.title);cell.append(E("small",x.date.slice(-2)),E("strong",x.count||"·"));grid.append(cell)}
+ activity.append(grid,E("small","Fechas de Ecuador · "+a.start+" a "+a.today+". Actividad registrada, no cumplimiento semanal."));body.append(activity);
+ const dosage=E("section",undefined,"vm6-card vm65-dosage");dosage.append(E("h3","Prescripción frente a registro"),E("p","Compara cada sesión con la versión del programa que tenía asignada, no con la versión actual.","muted"));
+ if(a.known.length){
+ dosage.append(progress("Series registradas",a.recorded,a.expected,a.recorded+" / "+a.expected+" prescritas · "+a.known.length+" sesiones comparables"),progress("Repeticiones en rango",a.repIn,a.repComparable,a.repIn+" / "+a.repComparable+" series evaluables"));
+ const rir=E("div",undefined,"vm65-rir-grid");rir.append(metric("RIR por debajo",a.rirBelow,"Mayor esfuerzo percibido"),metric("RIR igual",a.rirExact,"Coincide con objetivo"),metric("RIR por encima",a.rirAbove,"Menor esfuerzo percibido"));dosage.append(rir,E("small",a.rirComparable+" series con RIR evaluable. No es una alerta clínica ni una indicación automática de subir o bajar carga."));
+ }else dosage.append(E("p","No hay sesiones comparables en este periodo.","muted"));
+ dosage.append(E("small","Cobertura del registro no equivale a adherencia: una serie sin registro puede haberse realizado. No hay calendario de sesiones prescritas."));body.append(dosage);
+ const review=E("section",undefined,"vm6-card vm65-review");review.append(E("h3","Revisión de sesiones"),E("p","Abre un entrenamiento para revisar su dosificación y diferencias.","muted"));
+ if(a.audits.length)a.audits.forEach(x=>review.append(auditCard(x)));else review.append(E("p","Sin sesiones en el intervalo.","muted"));
+ review.append(button("Abrir historial completo",()=>onNavigate("history")),button("Consultar evolución de cargas",()=>onNavigate("progress")));body.append(review);
+ }
+ render();return panel;
+}
+window.VitalMotionCoach=Object.freeze({mount,auditSession,summarize,day,offsetDay});
+})();
