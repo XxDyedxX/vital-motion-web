@@ -1,0 +1,31 @@
+/* Focus compact: fewer simultaneously visible controls; no change in prescription or data. */
+.vm-focus-compact .vm64-overview{margin:8px 0}
+.vm-focus-compact .vm64-overview>strong{margin:0 0 5px}
+.vm-focus-compact .vm6641-jump,.vm-focus-compact .vm6641-session-options{border:0;margin:5px 0;padding:3px 0}
+.vm-focus-compact .vm6641-jump summary,.vm-focus-compact .vm6641-session-options summary{font-size:12px;font-weight:500;color:#b7c6db;cursor:pointer}
+.vm-focus-compact .vm6641-jump .vm-focus-jump{margin:6px 0}
+.vm-focus-compact .vm6641-session-options label{font-size:12px;margin:8px 0 4px}
+.vm-focus-compact .vm6641-session-options input{max-width:120px;min-height:42px}
+.vm-focus-compact .vm6641-name{display:flex;align-items:center;flex-wrap:wrap;gap:2px 9px}
+.vm-focus-compact .vm6641-name .vm664-side{font-size:11px;letter-spacing:0;border:1px solid #514970;border-radius:6px;padding:3px 7px;margin:0;white-space:nowrap}
+.vm-focus-compact .vm64-ex-head h3{font-size:clamp(22px,4vw,30px);line-height:1.15;margin:3px 0}
+.vm-focus-compact .vm-focus-facts{margin:6px 0;gap:5px 9px}
+.vm-focus-compact .vm-focus-cue{margin:6px 0;padding:3px 8px}
+.vm-focus-compact .vm64-reference{margin:8px 0;padding:8px 10px;gap:1px 8px}
+.vm-focus-compact .vm64-reference strong{font-size:clamp(15px,2.8vw,18px)}
+.vm-focus-compact .vm6641-ref-details{margin:0;padding:0;border:0}
+.vm-focus-compact .vm6641-ref-details summary{font-size:11px;font-weight:400;color:#b7c6db}
+.vm-focus-compact .vm6641-no-ref{display:flex;flex-wrap:wrap;gap:6px;background:transparent;border:0;box-shadow:none;padding:0}
+.vm-focus-compact .vm64-reference .vm64-copy{min-height:40px}
+.vm-focus-compact .vm64-exercise{padding:clamp(10px,1.5vw,16px)}
+.vm-focus-compact .vm64-timer{margin:8px 0 10px}
+.vm-focus-compact .vm6633-isometric{padding:12px}
+.vm-focus-compact .vm6633-isometric .vm6633-dial{width:160px;height:160px;flex-basis:160px}
+.vm-focus-compact .vm6633-isometric .vm6633-dial-inner strong{font-size:39px}
+.vm-focus-compact .vm6633-isometric .vm6633-controls{margin:4px auto}
+.vm-focus-compact .vm6633-alerts{margin:10px 0 3px}
+.vm-focus-compact .vm66-adapt{margin:8px 0 0;padding:8px 0 0}
+.vm-focus-compact .vm64-set-row input{min-height:44px}
+.vm-focus-compact #saveWorkout{margin-top:6px}
+@media(min-width:850px){.vm-focus-compact .vm6633-isometric .vm6633-dial{width:180px;height:180px;flex-basis:180px}.vm-focus-compact .vm6633-isometric .vm6633-dial-inner strong{font-size:42px}}
+@media(max-width:380px){.vm-focus-compact .vm6633-isometric .vm6633-dial{width:145px;height:145px;flex-basis:145px}.vm-focus-compact .vm6633-isometric .vm6633-dial-inner strong{font-size:34px}}
