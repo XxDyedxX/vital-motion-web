@@ -72,7 +72,9 @@ function mount({form,program,sessions,series,renderExercises}){
  const ex=w.exercises[i];card.classList.add("vm64-exercise");card.setAttribute("aria-label",ex.name);
  const oldLegend=card.querySelector("legend"),oldPrescription=oldLegend?.nextElementSibling;
  if(oldLegend)oldLegend.remove();if(oldPrescription&&oldPrescription.tagName==="SMALL")oldPrescription.remove();
- const head=E("div",undefined,"vm64-ex-head");head.append(E("small",undefined,"vm64-count"),E("h3",ex.name),E("p",ex.sets+" × "+ex.reps_min+"–"+ex.reps_max+" repeticiones · RIR "+ex.rir),E("small",ex.unit+" · "+(bases[ex.load_basis]||ex.load_basis)));card.prepend(head);if(window.VitalMotionExerciseGuide){const guide=window.VitalMotionExerciseGuide.mount(ex);head.after(guide)}
+ const head=E("div",undefined,"vm64-ex-head"),dose=E("div",undefined,"vm641-dosage");
+ for(const [label,value] of [["Series",ex.sets],["Repeticiones",ex.reps_min+"–"+ex.reps_max],["RIR objetivo",ex.rir]]){const cell=E("div");cell.append(E("small",label),E("strong",value));dose.append(cell)}
+ head.append(E("small",undefined,"vm64-count"),E("h3",ex.name),dose,E("small",ex.unit+" · "+(bases[ex.load_basis]||ex.load_basis)));card.prepend(head);if(window.VitalMotionExerciseGuide){const guide=window.VitalMotionExerciseGuide.mount(ex);head.after(guide)}
  const option=E("option",ex.name);option.value=String(i);jump.append(option);
  const ref=latestReference(ex,sessions,series),refBox=E("div",undefined,"vm64-reference");refBox.append(E("small","Último registro comparable consultado"));
  if(ref){
