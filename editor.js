@@ -1,0 +1,93 @@
+/* Vital Motion Alpha 0.5: versioned editor for demonstration programs. */
+(function(){
+"use strict";
+const E=(tag,text,cls)=>{let n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n};
+const units=["kg","lb","placas","discos","PC"];
+const bases={total:"Total",por_mancuerna:"Por mancuerna",por_lado:"Por lado",asistencia:"Asistencia",carga_adicional:"Carga adicional"};
+function validate(title,plan){
+ if(typeof title!=="string"||!title.trim()||title.trim().length>160)throw Error("Escribe un título válido.");
+ if(plan.demo!==true||!Number.isInteger(plan.weeks)||plan.weeks<1||plan.weeks>52)throw Error("Duración: 1–52 semanas.");
+ if(!Array.isArray(plan.workouts)||plan.workouts.length<1||plan.workouts.length>12)throw Error("Incluye 1–12 sesiones.");
+ const names=new Set(),keys=new Set();
+ for(const w of plan.workouts){
+  const n=w.code.trim().toLowerCase();
+  if(!n||w.code.trim().length>80||names.has(n))throw Error("Los nombres de las sesiones deben ser únicos y no vacíos.");
+  names.add(n);
+  if(w.exercises.length<1||w.exercises.length>20)throw Error("Cada sesión necesita 1–20 ejercicios.");
+  let total=0;
+  for(const x of w.exercises){
+   if(!x.name.trim()||x.name.trim().length>160||!/^[a-zA-Z0-9_-]{1,120}$/.test(x.key)||keys.has(x.key))throw Error("Revisa los nombres e identificadores de los ejercicios.");
+   keys.add(x.key);
+   if(!units.includes(x.unit)||!Object.hasOwn(bases,x.load_basis))throw Error("Unidad o base de carga incorrecta.");
+   for(const [value,min,max] of [[x.sets,1,10],[x.reps_min,1,100],[x.reps_max,x.reps_min,100],[x.rir,0,10]])if(!Number.isInteger(value)||value<min||value>max)throw Error("Dosificación incorrecta en "+x.name+".");
+   total+=x.sets;
+  }
+  if(total>100)throw Error("Máximo 100 series por sesión.");
+ }
+ return true;
+}
+function stableKeys(plan,original,uuid){
+ const old=new Map(original.workouts.flatMap(w=>w.exercises).map(x=>[x.key,x]));
+ const copy=JSON.parse(JSON.stringify(plan));
+ for(const w of copy.workouts){w.code=w.code.trim();for(const x of w.exercises){
+ x.name=x.name.trim();const previous=old.get(x.key);
+ if(previous&&(previous.name!==x.name||previous.unit!==x.unit||previous.load_basis!==x.load_basis))x.key="demo-"+uuid();
+ }}
+ return copy;
+}
+function mount(box,program,pairId,onPublish){
+ if(program.plan?.demo!==true)return;
+ const original=JSON.parse(JSON.stringify(program.plan)),draft=JSON.parse(JSON.stringify(program.plan));let title=program.title,locked=false,pending=null,opened=false;
+ const panel=E("section",undefined,"program vm5-panel"),toggle=E("button","Editar programa de prueba"),body=E("div"),notice=E("p",undefined,"muted");
+ toggle.type="button";body.hidden=true;
+ panel.append(E("small","PLANIFICACIÓN PROFESIONAL · ALPHA 0.5","connected"),E("h2","Editor de rutinas"),E("p","Los cambios crean una nueva versión. Las sesiones anteriores conservan su programa original.","muted"),toggle,body);
+ box.after(panel);
+ function button(text,handler){const b=E("button",text);b.type="button";b.addEventListener("click",handler);return b}
+ function field(label,value,onChange,options={}){
+ const wrap=E("label",label),input=E(options.choices?"select":"input");
+ if(options.choices){for(const [v,l] of options.choices){const o=E("option",l);o.value=v;input.append(o)}}
+ else{input.type=options.numeric?"number":"text";if(options.numeric){input.min=String(options.min);input.max=String(options.max);input.step="1";input.inputMode="numeric"}else input.maxLength=options.max||160;}
+ input.value=String(value??"");
+ input.addEventListener(options.choices?"change":"input",()=>onChange(options.numeric?(input.value===""?NaN:Number(input.value)):input.value));
+ wrap.append(input);return wrap;
+ }
+ function render(){
+ body.replaceChildren();
+ body.append(E("p","Editando versión "+program.version+" → "+(program.version+1)+". Solo datos ficticios.","muted"),field("Nombre del programa",title,v=>title=v),field("Semanas",draft.weeks,v=>draft.weeks=v,{numeric:true,min:1,max:52}));
+ for(let wi=0;wi<draft.workouts.length;wi++){
+ const w=draft.workouts[wi],card=E("fieldset"),legend=E("legend","Sesión "+(wi+1));card.append(legend,field("Nombre de la sesión",w.code,v=>w.code=v,{max:80}));
+ for(let ei=0;ei<w.exercises.length;ei++){
+ const x=w.exercises[ei],ex=E("div",undefined,"vm5-exercise"),grid=E("div",undefined,"vm5-grid");
+ ex.append(E("strong","Ejercicio "+(ei+1)),field("Nombre",x.name,v=>x.name=v));
+ for(const [label,key,min,max] of [["Series","sets",1,10],["Reps mín.","reps_min",1,100],["Reps máx.","reps_max",1,100],["RIR","rir",0,10]])grid.append(field(label,x[key],v=>x[key]=v,{numeric:true,min,max}));
+ ex.append(grid,field("Unidad",x.unit,v=>x.unit=v,{choices:units.map(u=>[u,u])}),field("Base de carga",x.load_basis,v=>x.load_basis=v,{choices:Object.entries(bases)}));
+ const actions=E("div",undefined,"row");
+ if(ei>0)actions.append(button("Subir",()=>{[w.exercises[ei-1],w.exercises[ei]]=[w.exercises[ei],w.exercises[ei-1]];render()}));
+ if(ei<w.exercises.length-1)actions.append(button("Bajar",()=>{[w.exercises[ei+1],w.exercises[ei]]=[w.exercises[ei],w.exercises[ei+1]];render()}));
+ actions.append(button("Quitar ejercicio",()=>{if(confirm("Quitar este ejercicio del borrador?")){w.exercises.splice(ei,1);render()}}));ex.append(actions);card.append(ex);
+ }
+ card.append(button("+ Añadir ejercicio",()=>{if(w.exercises.length>=20)return;w.exercises.push({key:"demo-"+crypto.randomUUID(),name:"",sets:3,reps_min:8,reps_max:10,rir:3,unit:"kg",load_basis:"total"});render()}));
+ card.append(button("Quitar sesión",()=>{if(confirm("Quitar esta sesión del borrador?")){draft.workouts.splice(wi,1);render()}}));body.append(card);
+ }
+ body.append(button("+ Añadir sesión",()=>{if(draft.workouts.length>=12)return;draft.workouts.push({code:"Nueva sesión "+(draft.workouts.length+1),exercises:[]});render()}));
+ const publish=button("Publicar nueva versión",async()=>{
+ if(locked)return;
+ if(!pending){
+ try{validate(title,draft);const plan=stableKeys(draft,original,()=>crypto.randomUUID());validate(title,plan);
+ if(!confirm("Publicar la versión "+(program.version+1)+" para la cuenta deportista de prueba? Las versiones anteriores se conservan."))return;
+ pending={p_id:crypto.randomUUID(),p_pair_id:pairId,p_base_version:program.version,p_title:title.trim(),p_plan:plan};
+ }catch(e){notice.textContent=e.message;return}
+ }
+ locked=true;body.querySelectorAll("input,select,button").forEach(x=>x.disabled=true);toggle.disabled=true;notice.textContent="Publicando…";
+ try{await onPublish(pending);if(panel.isConnected)notice.textContent="Versión confirmada. Actualiza para verla."}
+ catch(e){if(panel.isConnected){notice.textContent="No se confirmó la publicación. Reintenta con los mismos datos o cancela y consulta la versión vigente.";publish.textContent="Reintentar publicación";publish.disabled=false;cancel.disabled=false;}}
+ finally{locked=false}
+ });
+ publish.className="primary";
+ const cancel=button("Cancelar edición",()=>{if(!locked&&confirm("Descartar el borrador y consultar el programa vigente?")){pending=null;panel.remove()}});
+ body.append(publish,cancel,notice);
+ }
+ toggle.addEventListener("click",()=>{if(locked)return;opened=!opened;body.hidden=!opened;toggle.textContent=opened?"Ocultar editor":"Editar programa de prueba";if(opened&&!body.hasChildNodes())render()});
+}
+window.VitalMotionEditor=Object.freeze({validate,stableKeys,mount});
+})();
