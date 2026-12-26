@@ -40,7 +40,7 @@ function mount({form,program,sessions,series,renderExercises,programs=[]}){
  form.noValidate=true;section.classList.add("vm64-workout","vm-focus");
  const title=section.querySelector("h2");if(title)title.textContent="Mi entrenamiento";
  const intro=title?.nextElementSibling;if(intro)intro.textContent="Confirma tus series y guarda la sesión al terminar.";
- let current=0,selected=Number(workout.value),cards=[],locked=false,end=0,interval=null,duration=120,manualPending=false,finished=false;const restOverrides=new Map(),timedControls=new WeakMap(),rowStarts=new WeakMap();let activeMeasure=null,measureInterval=null,restTotal=120;
+ let current=0,selected=Number(workout.value),cards=[],locked=false,end=0,interval=null,duration=120,manualPending=false,finished=false;const restOverrides=new Map(),timedControls=new WeakMap(),rowStarts=new WeakMap();let activeMeasure=null,measureInterval=null,restTotal=120,audio=null,soundEnabled=false,vibrationEnabled=false;
  const top=E("div",undefined,"vm64-overview"),counter=E("strong"),bar=E("div",undefined,"vm64-progress"),fill=E("div");bar.append(fill);bar.setAttribute("role","progressbar");bar.setAttribute("aria-label","Series confirmadas");bar.setAttribute("aria-valuemin","0");
  top.append(E("small","Progreso del entrenamiento"),counter,bar);
  const chooser=E("label","Ir a ejercicio"),jump=E("select"),jumpRow=E("div",undefined,"vm-focus-jump");jump.id="vm64-jump";chooser.htmlFor=jump.id;jumpRow.append(chooser,jump);top.append(jumpRow);
@@ -54,6 +54,14 @@ function mount({form,program,sessions,series,renderExercises,programs=[]}){
  }
  const timerHead=E("div",undefined,"vm64-timer-head"),phaseLabel=E("small","Descanso"),timerText=E("div",undefined,"vm6633-timer-text"),dial=E("div",undefined,"vm6633-dial"),dialInner=E("div",undefined,"vm6633-dial-inner"),dialTime=E("strong","02:00"),dialPhase=E("small","Descanso");dialInner.append(dialPhase,dialTime);dial.append(dialInner);dial.setAttribute("aria-hidden","true");timerText.append(phaseLabel,time);timerHead.append(dial,timerText);timer.classList.add("vm6633-timer");
  const startButton=button("Iniciar",()=>{if(locked)return;if(activeMeasure)stopMeasure();else if(end>Date.now())startTimer(true);else{const control=timedControls.get(cards[current]);if(control)control.start();else startTimer(true)}}),stopButton=button("Detener",resetTimer);timerRow.append(startButton,stopButton);const settings=E("details",undefined,"vm-focus-rest-settings");settings.append(E("summary","Ajustar descanso"),restLabel,durationSelect);const timerMain=E("div",undefined,"vm-focus-timer-main");timerMain.append(timerHead,timerRow);const timedHost=E("div",undefined,"vm6633-timed-host");timedHost.hidden=true;timer.append(timerMain,timedHost,timerNote,settings);stopButton.hidden=true;
+ const alerts=E("div",undefined,"vm6633-alerts"),soundLabel=E("label"),soundToggle=E("input"),vibrationLabel=E("label"),vibrationToggle=E("input"),alertNote=E("small","Avisos opcionales; pueden no funcionar con la pantalla bloqueada.");
+ soundToggle.type=vibrationToggle.type="checkbox";soundToggle.dataset.editAction=vibrationToggle.dataset.editAction="true";
+ soundLabel.append(soundToggle,E("span","Sonido"));vibrationLabel.append(vibrationToggle,E("span","Vibración"));
+ const AudioCtor=window.AudioContext||window.webkitAudioContext;
+ if(AudioCtor){alerts.append(soundLabel);soundToggle.addEventListener("change",()=>{soundEnabled=soundToggle.checked;if(!soundEnabled)return;try{audio=audio||new AudioCtor();if(audio.state==="suspended")audio.resume().catch(()=>{soundEnabled=false;soundToggle.checked=false;alertNote.textContent="No se pudo activar el sonido en este navegador."})}catch{soundEnabled=false;soundToggle.checked=false;alertNote.textContent="Sonido no disponible."}})}
+ if(typeof navigator.vibrate==="function"){alerts.append(vibrationLabel);vibrationToggle.addEventListener("change",()=>{vibrationEnabled=vibrationToggle.checked})}
+ if(alerts.childElementCount){const alertBox=E("details",undefined,"vm6633-alert-box");alertBox.append(E("summary","Avisos de temporizador"),alerts,alertNote);timer.append(alertBox)}
+ function notifyEnd(){if(soundEnabled&&audio?.state==="running"){try{const oscillator=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;oscillator.type="sine";oscillator.frequency.value=660;gain.gain.setValueAtTime(.001,t);gain.gain.exponentialRampToValueAtTime(.12,t+.02);gain.gain.exponentialRampToValueAtTime(.001,t+.22);oscillator.connect(gain);gain.connect(audio.destination);oscillator.start(t);oscillator.stop(t+.24)}catch{}}if(vibrationEnabled){try{navigator.vibrate(150)}catch{}}}
  const nav=E("div",undefined,"vm64-ex-nav"),prev=button("← Anterior",()=>show(current-1)),next=button("Siguiente →",()=>show(current+1));nav.append(prev,next);
  form.insertBefore(top,exercises);form.insertBefore(timer,exercises);exercises.after(nav);nav.after(message);
  function stopInterval(){if(interval!==null){clearInterval(interval);interval=null}}
@@ -64,7 +72,7 @@ function mount({form,program,sessions,series,renderExercises,programs=[]}){
  const work=state.phase==="work",readyWork=state.phase==="ready-work";timer.dataset.phase=state.phase;dial.style.setProperty("--vm-clock-progress",(state.ratio*100)+"%");dialTime.textContent=display;time.textContent=display;phaseLabel.textContent=work?"Ejecución · serie "+activeMeasure.row.dataset.set:readyWork?"Objetivo de ejecución":"Descanso";dialPhase.textContent=work?"EJECUCIÓN":readyWork?"LISTO":state.phase==="done"?"LISTO":"DESCANSO";
  if(work){startButton.disabled=locked;startButton.textContent="Finalizar antes";stopButton.hidden=true;settings.hidden=true;timedHost.hidden=true;return}
  settings.hidden=false;timedHost.hidden=!control||!!(end&&!restJustEnded);
- if(restJustEnded){end=0;finished=true;stopInterval();stopButton.hidden=true;timerNote.textContent="Descanso finalizado";timer.classList.add("vm64-timer-done");}
+ if(restJustEnded){end=0;finished=true;stopInterval();notifyEnd();stopButton.hidden=true;timerNote.textContent="Descanso finalizado";timer.classList.add("vm64-timer-done");}
  if(readyWork){startButton.textContent=control.hasPending()?"Iniciar serie":"Series resueltas";startButton.disabled=locked||!control.hasPending()||!control.target();stopButton.hidden=true}else{startButton.disabled=locked;startButton.textContent=end?"Reiniciar":"Iniciar";if(restJustEnded){timer.dataset.phase="done";dialPhase.textContent="LISTO"}}
  }
  function startTimer(manual=false,origin=Date.now()){if(activeMeasure){message.textContent="Termina el ejercicio antes de iniciar el descanso.";return}manualPending=manual;finished=false;restTotal=duration;end=origin+duration*1000;startButton.textContent="Reiniciar";stopButton.hidden=false;timer.classList.remove("vm64-timer-done");timerNote.textContent=(manual?"Manual":"Automático")+" · "+program.plan.workouts[selected].exercises[current].name;stopInterval();paintTimer();if(end)interval=setInterval(paintTimer,250)}
@@ -76,7 +84,7 @@ function mount({form,program,sessions,series,renderExercises,programs=[]}){
  activeMeasure=null;startButton.textContent="Iniciar";settings.hidden=false;input.disabled=false;
  if(clear)return;
  if(state.elapsed<1){resetTimer();message.textContent="Temporizador cancelado antes de registrar un segundo.";return}
- input.value=String(state.elapsed);row.dataset.restStarted="yes";
+ input.value=String(state.elapsed);row.dataset.restStarted="yes";if(state.complete)notifyEnd();
  configureRest(Number(row.dataset.ex));startTimer(false,state.complete?started+target*1000:Date.now());
  message.textContent=(state.complete?"Objetivo del temporizador completado. ":"Serie detenida antes del objetivo. ")+state.elapsed+" s registrados. Descanso iniciado; confirma la serie si el tiempo corresponde a lo realizado.";
  }
@@ -259,7 +267,7 @@ function mount({form,program,sessions,series,renderExercises,programs=[]}){
  stopMeasure(true);form.insertBefore(timer,exercises);timedHost.replaceChildren();selected=Number(workout.value);restOverrides.clear();rpe.value="";message.textContent="";resetTimer();renderExercises();decorate();
  };
  decorate();
- return Object.freeze({validate,lock,dirty,dispose:()=>{stopInterval();stopMeasure(true)}});
+ return Object.freeze({validate,lock,dirty,dispose:()=>{stopInterval();stopMeasure(true);if(audio){try{audio.close().catch(()=>{})}catch{}}}});
 }
 window.VitalMotionWorkout=Object.freeze({mount,latestReference,validValues,restDecision,prescribedRest,safeVideo,extraRemovalState,validTimed,countdownState,durationTargetState,timerVisualState});
 })();
