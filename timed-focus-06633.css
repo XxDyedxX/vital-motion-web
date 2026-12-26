@@ -70,3 +70,18 @@
 .vm6633-alerts input[type=checkbox]{width:16px;height:16px;min-height:0;margin:0;accent-color:#40e9e0}
 @media(min-width:850px){.vm-focus .vm6633-isometric .vm6633-dial{width:210px;height:210px;flex-basis:210px}.vm-focus .vm6633-isometric .vm6633-dial-inner strong{font-size:49px}.vm-focus .vm663-timed .setline{grid-template-columns:32px minmax(80px,135px) minmax(80px,160px) 48px;justify-content:space-between}.vm-focus .vm6633-isometric .vm-focus-timer-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}.vm-focus .vm6633-isometric .vm64-timer-row{flex-direction:column;align-items:stretch}.vm-focus .vm6633-isometric .vm64-timer-row button{width:100%;max-width:none}}
 @media(max-width:380px){.vm-focus .vm6633-isometric{padding:10px}.vm-focus .vm6633-isometric .vm6633-dial{width:160px;height:160px;flex-basis:160px}.vm-focus .vm6633-isometric .vm6633-dial-inner strong{font-size:36px}.vm-focus .vm663-timed .setline{grid-template-columns:18px minmax(45px,80px) minmax(55px,95px) 38px;gap:4px}.vm6633-stepper{grid-template-columns:34px minmax(0,1fr) 34px}}
+
+.vm6633-alert-box{border:0;padding:3px 0;margin:4px 0}
+.vm6633-alert-box summary{font-size:11px;color:#b7c6db}
+.vm6633-time-panel{border:1px solid #354c68;background:#0c1728}
+.vm6633-time-panel .vm65-rir-grid{margin:10px 0}
+.vm6633-time-ex{padding:12px;border:1px solid #304662;border-radius:10px;margin:8px 0;background:#101b2e;min-width:0}
+.vm6633-time-ex>strong,.vm6633-time-ex>small{display:block}
+.vm6633-time-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;margin:10px 0;font-size:12px}
+.vm6633-time-row>strong{font-size:15px;font-variant-numeric:tabular-nums}
+.vm6633-time-track{height:10px;position:relative;background:#26364c;overflow:hidden;border-radius:5px}
+.vm6633-time-band{position:absolute;top:0;bottom:0;background:#40e9e045;border-left:1px solid #40e9e0;border-right:1px solid #40e9e0;min-width:1px}
+.vm6633-time-fill{position:absolute;top:3px;bottom:3px;left:0;background:#b7c6db;border-radius:4px}
+.vm6633-time-fill[data-relation=within]{background:#40e9e0}
+.vm6633-time-fill[data-relation=above]{background:#b1a0ff}
+.vm6633-time-row>small{font-size:11px}
