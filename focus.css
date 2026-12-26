@@ -1,0 +1,63 @@
+/* Focus — compact training view, responsive and scoped to athlete training. */
+.vm6-pane .vm-focus.card{padding:clamp(12px,2vw,20px);margin:0 0 14px;box-shadow:none}
+.vm-focus h2{font-size:clamp(21px,3.4vw,27px);margin:0 0 4px}
+.vm-focus>p.muted{font-size:12px;margin:4px 0 10px}
+.vm-focus>label{font-size:12px;margin:10px 0 4px}
+.vm-focus #workout{min-height:42px}
+.vm-focus .vm64-overview{margin:12px 0 10px}
+.vm-focus .vm64-overview>small{font-size:11px}
+.vm-focus .vm64-overview>strong{font-size:12px;margin:3px 0 6px}
+.vm-focus .vm64-progress{height:5px}
+.vm-focus-jump{display:flex;align-items:center;gap:8px;margin-top:9px}
+.vm-focus-jump label{font-size:11px;white-space:nowrap;margin:0;font-weight:500}
+.vm-focus-jump select{flex:1;min-width:0;min-height:38px;font-size:12px;padding:6px 9px}
+.vm-focus .vm64-timer{position:sticky;top:6px;z-index:5;padding:9px 12px;margin:10px 0 12px;box-shadow:0 4px 16px #0003;border-color:#35516d}
+.vm-focus-timer-main{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vm-focus .vm64-timer-head{gap:9px;justify-content:flex-start;flex-wrap:wrap}
+.vm-focus .vm64-timer-head>small{font-size:11px}
+.vm-focus .vm64-timer-head strong{font-size:27px}
+.vm-focus .vm64-timer-row{display:flex;gap:6px;margin:0;flex-shrink:0}
+.vm-focus .vm64-timer-row button{width:auto;min-height:40px;padding:6px 9px;font-size:12px}
+.vm-focus .vm64-timer>small{font-size:11px;margin-top:3px;overflow-wrap:anywhere}
+.vm-focus-rest-settings{padding:4px 0 0;margin:0;border:0}
+.vm-focus-rest-settings summary{font-size:11px;color:#b7c6db;font-weight:500}
+.vm-focus-rest-settings[open]{padding-bottom:4px}
+.vm-focus-rest-settings select{min-height:38px;font-size:12px;padding:7px}
+.vm-focus .vm662-rest-label{font-size:11px}
+.vm-focus .vm64-exercise{background:#101b2e;border:1px solid #304662;border-radius:14px;padding:clamp(12px,2vw,20px);margin:0}
+.vm-focus-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vm-focus-title>div{flex:1;min-width:0}
+.vm-focus .vm64-ex-head h3{font-size:clamp(24px,4.3vw,32px);font-weight:600;margin:4px 0;overflow-wrap:anywhere}
+.vm-focus .vm64-ex-head .vm-focus-dose{font-size:14px;color:#c7d2e2;font-weight:500;margin:0}
+.vm-focus-guide-button{width:auto;flex-shrink:0;min-height:40px;font-size:12px;padding:7px 12px;margin:0;background:#172841}
+.vm-focus-guide{margin:12px 0}
+.vm-focus-guide .vm641-guide,.vm-focus-guide .vm662-athlete{margin:8px 0;padding:12px}
+.vm-focus-facts{display:flex;flex-wrap:wrap;gap:5px 12px;margin:10px 0}
+.vm-focus-facts small{font-size:11px;color:#b7c6db}
+.vm-focus-facts small+small{border-left:1px solid #405573;padding-left:10px}
+.vm-focus-cue{padding:5px 9px;border-left:2px solid #b1a0ff;margin:8px 0 12px}
+.vm-focus-cue small{font-size:11px;color:#b1a0ff;font-weight:600}
+.vm-focus-cue p{font-size:12px;line-height:1.5;margin:3px 0}
+.vm-focus .vm64-reference{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;margin:10px 0 12px;padding:10px 12px}
+.vm-focus .vm64-reference>*{grid-column:1;min-width:0}
+.vm-focus .vm64-reference strong{font-size:clamp(16px,3vw,20px);margin:1px 0;color:#40e9e0;overflow-wrap:anywhere}
+.vm-focus .vm64-reference .vm64-copy{grid-column:2;grid-row:1/span 3;width:auto;margin:0;min-height:40px;padding:6px 10px;align-self:center;white-space:nowrap;font-size:12px}
+.vm-focus .vm64-reference small{font-size:11px;overflow-wrap:anywhere}
+.vm-focus .vm64-reference p{grid-column:1/-1}
+.vm-focus .vm64-set-header{margin-top:8px}
+.vm-focus .vm64-set-row{margin-top:3px;padding:2px 0}
+.vm-focus .vm64-set-row input{min-height:44px}
+.vm-focus .vm66-adapt{background:transparent;border:0;border-top:1px solid #304662;border-radius:0;padding:10px 0 0;margin:12px 0 0}
+.vm-focus .vm66-adapt summary{color:#b7c6db;font-size:12px;font-weight:600}
+.vm-focus .vm66-adapt[open]{padding-bottom:6px}
+.vm-focus .vm64-ex-nav{margin-top:9px}
+.vm-focus .vm64-ex-nav button{min-height:42px}
+.vm-focus #saveMsg{margin:6px 0;font-size:12px}
+.vm-focus #saveWorkout{margin-top:12px;min-height:46px}
+.vm-focus .setline,.vm-focus .vm64-exercise{scroll-margin-top:115px}
+.vm-focus-plan{border:1px solid #304662;border-radius:12px;padding:10px 14px;margin-top:12px;background:#0c1728}
+.vm-focus-plan summary{font-size:13px;font-weight:600;color:#b7c6db}
+.vm-focus-plan .program{margin:10px 0 0;box-shadow:none}
+@media(max-width:380px){.vm-focus .vm64-exercise{padding:10px}.vm-focus .vm64-reference{padding:8px}.vm-focus .vm64-reference .vm64-copy{padding:6px;font-size:11px}.vm-focus .vm64-timer-head{gap:4px}.vm-focus .vm64-timer-row button{padding:6px;font-size:11px}.vm-focus .vm64-timer-head strong{font-size:24px}.vm-focus-facts{gap:4px 8px}}
+@media(max-height:550px){.vm-focus .vm64-timer{position:static}.vm-focus .setline,.vm-focus .vm64-exercise{scroll-margin-top:8px}}
+@media(min-width:850px){.vm-focus .vm64-exercise{padding:20px}.vm-focus .vm64-set-row input{max-width:none}.vm-focus .setline{grid-template-columns:30px minmax(0,1.2fr) minmax(0,1fr) minmax(0,.8fr) 48px;gap:10px}.vm-focus .vm64-check{width:48px}.vm-focus .vm64-timer{top:12px}.vm-focus .vm-focus-facts{gap:8px 16px}.vm-focus .vm641-poses{max-width:520px}}
