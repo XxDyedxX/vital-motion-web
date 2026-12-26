@@ -59,6 +59,33 @@ function details(group){
  table.append(body);scroll.append(table);d.append(scroll,el("small","Reps y RIR corresponden a la serie de mayor carga. Si hay empate, se selecciona la de más repeticiones o segundos. No es una medición directa de fuerza."));
  return d;
 }
+
+function csvForHistory(sessions,series){
+ const sessionsById=new Map(sessions.map(s=>[s.id,s]));
+ const columns=["fecha_iso","sesion","formato","rpe_global","ejercicio_id","ejercicio","equipo","serie","lado","carga","unidad","base_carga","contexto_carga","repeticiones","segundos","rir","sesion_id"];
+ const cell=(value)=>{
+  if(value==null)return "";
+  if(typeof value==="number"&&Number.isFinite(value))return String(value);
+  let raw=String(value);
+  const first=raw.trimStart().charAt(0);
+  if(["=","+","-","@"].includes(first)||raw.startsWith("\t")||raw.startsWith("\r")||raw.startsWith("\n"))raw="'"+raw;
+  return '"'+raw.split('"').join('""')+'"';
+ };
+ const rows=series.filter(r=>sessionsById.has(r.session_id)).map(r=>{
+  const s=sessionsById.get(r.session_id);
+  return [s.performed_at,s.workout_code,s.format,s.rpe,r.exercise_key,r.exercise_name,r.equipment,r.set_number,r.side,r.load,r.unit,r.load_basis,r.load_context,r.reps,r.seconds,r.rir,r.session_id].map(cell).join(",");
+ });
+ return [columns.join(","),...rows].join("\r\n");
+}
+function downloadCsv(sessions,series){
+ if(!confirm("Exportar los registros ficticios consultados a un archivo CSV en este dispositivo?"))return;
+ const blob=new Blob(["\uFEFF",csvForHistory(sessions,series)],{type:"text/csv;charset=utf-8"});
+ const link=el("a");const url=URL.createObjectURL(blob);
+ link.href=url;link.download="vital-motion-registros-prueba.csv";
+ document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 function mount(box,sessions,series){
  const panel=el("section",undefined,"program vm4-panel");panel.append(el("small","SEGUIMIENTO PROFESIONAL · ALPHA 0.4","connected"),el("h2","Evolución deportiva"));
  const grid=el("div",undefined,"vm4-grid");grid.append(metric("Sesiones consultadas",sessions.length),metric("Series registradas",series.length),metric("Ejercicios",new Set(series.map(r=>r.exercise_key)).size));panel.append(grid);
@@ -68,7 +95,7 @@ function mount(box,sessions,series){
  const label=el("label","Ejercicio y variante");label.htmlFor="vm4-filter";const select=el("select");select.id="vm4-filter";
  groups.forEach((g,i)=>{const opt=el("option",[g.name,g.unit,basisLabels[g.basis]||g.basis,g.side,g.equipment,g.context,g.mode==="seconds"?"tiempo":"repeticiones"].filter(Boolean).join(" · "));opt.value=String(i);select.append(opt)});
  const view=el("div");const render=()=>view.replaceChildren(details(groups[Number(select.value)]));
- select.addEventListener("change",render);panel.append(label,select,view);render();box.before(panel);
+ select.addEventListener("change",render);panel.append(label,select,view);render();const exportButton=el("button","Exportar historial de prueba (CSV)");exportButton.type="button";exportButton.addEventListener("click",()=>downloadCsv(sessions,series));panel.append(exportButton,el("small","Se descarga en este dispositivo; no se envía a terceros. Exporta únicamente datos de prueba."));box.before(panel);
 }
-window.VitalMotionProgress=Object.freeze({analyze,mount});
+window.VitalMotionProgress=Object.freeze({analyze,mount,csvForHistory});
 })();
