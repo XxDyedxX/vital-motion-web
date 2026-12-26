@@ -68,7 +68,7 @@ function mount({form,program,sessions,series,renderExercises,programs=[]}){
  }
  }
  function show(i,scroll=false){
- if(i<0||i>=cards.length)return;const changed=current!==i;current=i;cards.forEach((c,j)=>{c.hidden=j!==i;if(changed)c.querySelectorAll(".vm-focus-guide,.vm66-adapt").forEach(d=>d.open=false)});jump.value=String(i);prev.disabled=i===0;next.disabled=i===cards.length-1;configureRest(i);
+ if(i<0||i>=cards.length)return;const changed=current!==i;current=i;cards.forEach((c,j)=>{c.hidden=j!==i;if(changed){const g=c.querySelector(".vm-focus-guide"),b=c.querySelector(".vm-focus-guide-button");if(g)g.hidden=true;if(b){b.setAttribute("aria-expanded","false");b.textContent="Guía"}const a=c.querySelector(".vm66-adapt");if(a)a.open=false}});jump.value=String(i);prev.disabled=i===0;next.disabled=i===cards.length-1;configureRest(i);
  if(scroll)cards[i].scrollIntoView({block:"nearest",behavior:"auto"});
  }
  jump.addEventListener("change",()=>show(Number(jump.value)));
@@ -80,11 +80,10 @@ function mount({form,program,sessions,series,renderExercises,programs=[]}){
  const oldLegend=card.querySelector("legend"),oldPrescription=oldLegend?.nextElementSibling;
  if(oldLegend)oldLegend.remove();if(oldPrescription&&oldPrescription.tagName==="SMALL")oldPrescription.remove();
  const head=E("div",undefined,"vm64-ex-head"),titleRow=E("div",undefined,"vm-focus-title"),nameBlock=E("div");
- const guidePanel=E("details",undefined,"vm-focus-guide"),guideSummary=E("summary","Guía del ejercicio");
- guidePanel.append(guideSummary);
- const guideToggle=button("Guía",()=>{guidePanel.open=!guidePanel.open;if(guidePanel.open)guidePanel.scrollIntoView({block:"nearest",behavior:"auto"})},"vm-focus-guide-button");
+ const guidePanel=E("section",undefined,"vm-focus-guide");guidePanel.hidden=true;
+ const guideToggle=button("Guía",()=>{guidePanel.hidden=!guidePanel.hidden;guideToggle.setAttribute("aria-expanded",String(!guidePanel.hidden));guideToggle.textContent=guidePanel.hidden?"Guía":"Cerrar guía"},"vm-focus-guide-button");
  guideToggle.setAttribute("aria-expanded","false");guidePanel.id="vm-focus-guide-"+i;guideToggle.setAttribute("aria-controls",guidePanel.id);
- guidePanel.addEventListener("toggle",()=>{guideToggle.setAttribute("aria-expanded",String(guidePanel.open));guideToggle.textContent=guidePanel.open?"Cerrar guía":"Guía"});
+ guidePanel.setAttribute("aria-label","Guía del ejercicio");
  nameBlock.append(E("h3",ex.name),E("p",ex.sets+" × "+ex.reps_min+"–"+ex.reps_max+" reps · RIR "+ex.rir,"vm-focus-dose"));titleRow.append(nameBlock,guideToggle);
  head.append(E("small",undefined,"vm64-count"),titleRow);card.prepend(head);
  const validTempo=typeof ex.tempo==="string"&&/^(10|[0-9])-(10|[0-9])-(10|[0-9])-(10|[0-9])$/.test(ex.tempo)&&ex.tempo!=="0-0-0-0";
