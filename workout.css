@@ -1,0 +1,39 @@
+/* Alpha 0.6.4: training cards; preserves brand styling. */
+.vm64-workout{min-width:0}
+.vm64-workout h2{margin:0 0 7px}
+.vm64-overview{margin:18px 0 12px}
+.vm64-overview>strong{display:block;font-size:14px;margin:5px 0 8px;color:#f6f8ff;font-weight:700}
+.vm64-progress{height:7px;background:#26364c;border-radius:10px;overflow:hidden}
+.vm64-progress>div{height:100%;width:0;background:#40e9e0;border-radius:10px}
+.vm64-overview label{margin-top:13px;font-weight:600}
+.vm64-timer{background:#0c1728;border:1px solid #334762;border-radius:13px;padding:13px;margin:12px 0 16px}
+.vm64-timer-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.vm64-timer-head>strong{font-family:var(--display);font-size:29px;line-height:1.15;font-weight:600;color:#40e9e0;font-variant-numeric:tabular-nums}
+.vm64-timer-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin:9px 0 7px}
+.vm64-timer-row>*{min-width:0;margin:0;min-height:42px;font-size:12px;padding:7px 5px}
+.vm64-timer-done{border-color:#40e9e0}
+.vm64-timer-done .vm64-timer-head>strong{color:#f7fafc}
+.vm64-exercise{padding:14px 11px;margin:0;min-width:0;background:#101b2e;border-color:#3a4f6c}
+.vm64-ex-head h3{font-size:25px;margin:6px 0 9px;line-height:1.15}
+.vm64-ex-head p{font-size:14px;font-weight:600;margin:0 0 6px}
+.vm64-count{color:#b1a0ff;font-size:11px}
+.vm64-reference{background:#172841;border:1px solid #3a5273;border-left:3px solid #40e9e0;border-radius:10px;padding:11px;margin:13px 0 16px}
+.vm64-reference strong{display:block;font-size:16px;font-weight:600;color:#f6f8ff;margin:5px 0}
+.vm64-reference small{font-size:11px}
+.vm64-reference .muted{margin:6px 0;font-size:12px}
+.vm64-copy{font-size:12px;min-height:40px;margin:10px 0 0}
+.vm64-workout .setline{grid-template-columns:19px minmax(0,1.2fr) minmax(0,1fr) minmax(0,.83fr) 40px;gap:5px}
+.vm64-set-header small{font-size:10px;text-align:center}
+.vm64-set-row{padding:5px 0;border-radius:8px}
+.vm64-set-row>span{font-size:12px;text-align:center}
+.vm64-set-row input{font-size:15px;min-height:44px;padding:4px 3px;appearance:textfield}
+.vm64-set-row input::-webkit-inner-spin-button,.vm64-set-row input::-webkit-outer-spin-button{appearance:none;margin:0}
+.vm64-check{width:40px;height:44px;min-height:44px;padding:0;margin:0;font-size:19px;box-shadow:none;background:#172841;color:#b7c6db;border-color:#43566d}
+.vm64-check[aria-pressed="true"]{background:#40e9e0;color:#08111b;border-color:#40e9e0}
+.vm64-confirmed input:disabled{opacity:1;color:#c2e5de;background:#152d36;border-color:#2c535a}
+.vm64-ex-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 0}
+.vm64-ex-nav button{margin:0;font-size:12px;min-height:44px}
+.vm64-workout #saveMsg{font-size:12px;color:#c7d2e2;line-height:1.5;margin:10px 0;min-height:0}
+.vm64-workout #saveMsg:empty{display:none}
+.vm64-workout #saveWorkout{min-height:52px;margin-top:18px}
+@media(max-width:380px){.vm64-workout{padding:12px!important}.vm64-exercise{padding:12px 8px}.vm64-workout .setline{gap:4px;grid-template-columns:16px minmax(0,1.2fr) minmax(0,1fr) minmax(0,.8fr) 36px}.vm64-check{width:36px}.vm64-set-row input{font-size:14px;padding:3px 2px}.vm64-ex-head h3{font-size:22px}}
