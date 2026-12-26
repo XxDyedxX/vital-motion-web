@@ -35,7 +35,8 @@ Guardar versión exacta del texto, elecciones, identidad verificada, fecha/hora 
 - Alpha 0.7.1.1: usuario confirma descarga, verificación con frase correcta, rechazo de frase incorrecta y entrenamiento funcional.
 - Reconstrucción lógica temporal desde una exportación nueva del servidor: 8 programas, 20 sesiones, 119 series y 1 sesión con feedback. Comparación exacta de campos exportados, restricciones de tabla y relaciones programa/sesión/series. Transacción revertida. No se descifró el archivo del usuario ni se restauraron usuarios, configuración o hash omitido.
 - Retirada temporal del vínculo: lectura propia del deportista conservada, nuevas escrituras rechazadas, acceso y publicación del profesional rechazados y exportación desactivada. Transacción revertida, vínculo activo y 20 sesiones conservadas.
-- Pendiente: restauración integral aislada, recuperación real por correo, derechos de rectificación y supresión con evidencia, revisión de privacidad, riesgos, contratos y transferencias, pruebas end-to-end, activación autorizada de cuentas reales.
+- Alpha 0.7.2: el administrador confirma entrega real del correo mediante SMTP, cambio de contraseña, autenticación con la nueva contraseña, rechazo de la contraseña anterior y rechazo de reutilización del código. La prueba de revocación efectiva de sesiones antiguas, expiración y configuración de producción sigue pendiente.
+- Pendiente: restauración integral aislada, derechos de rectificación y supresión con evidencia, revisión de privacidad, riesgos, contratos y transferencias, controles de autenticación restantes, activación autorizada de cuentas reales.
 
 ## 5. Criterios de liberación
 No publicar el aviso como definitivo, recoger datos identificables ni habilitar Beta real hasta cerrar estos puntos. Mantener pruebas exclusivamente ficticias.
