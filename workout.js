@@ -31,7 +31,7 @@ function mount({form,program,sessions,series,renderExercises}){
  const timerHead=E("div",undefined,"vm64-timer-head");timerHead.append(E("small","Descanso"),time);
  timerRow.append(durationSelect,button("Iniciar",startTimer),button("Detener",resetTimer));timer.append(timerHead,timerRow,timerNote);
  const nav=E("div",undefined,"vm64-ex-nav"),prev=button("← Anterior",()=>show(current-1)),next=button("Siguiente →",()=>show(current+1));nav.append(prev,next);
- form.insertBefore(top,exercises);form.insertBefore(timer,exercises);exercises.after(nav);
+ form.insertBefore(top,exercises);form.insertBefore(timer,exercises);exercises.after(nav);nav.after(message);
  function stopInterval(){if(interval!==null){clearInterval(interval);interval=null}}
  function paintTimer(){
  if(!section.isConnected){stopInterval();return}
@@ -63,7 +63,7 @@ function mount({form,program,sessions,series,renderExercises}){
  cards=[...exercises.querySelectorAll("fieldset")];jump.replaceChildren();
  const w=program.plan.workouts[selected];
  cards.forEach((card,i)=>{
- const ex=w.exercises[i];card.classList.add("vm64-exercise");
+ const ex=w.exercises[i];card.classList.add("vm64-exercise");card.setAttribute("aria-label",ex.name);
  const oldLegend=card.querySelector("legend"),oldPrescription=oldLegend?.nextElementSibling;
  if(oldLegend)oldLegend.remove();if(oldPrescription&&oldPrescription.tagName==="SMALL")oldPrescription.remove();
  const head=E("div",undefined,"vm64-ex-head");head.append(E("small",undefined,"vm64-count"),E("h3",ex.name),E("p",ex.sets+" × "+ex.reps_min+"–"+ex.reps_max+" repeticiones · RIR "+ex.rir),E("small",ex.unit+" · "+(bases[ex.load_basis]||ex.load_basis)));card.prepend(head);
@@ -71,13 +71,15 @@ function mount({form,program,sessions,series,renderExercises}){
  const ref=latestReference(ex,sessions,series),refBox=E("div",undefined,"vm64-reference");refBox.append(E("small","Último registro comparable consultado"));
  if(ref){
  const last=ref.rows[ref.rows.length-1];refBox.append(E("strong",fmt(last.load)+" "+last.unit+" × "+last.reps+" reps · RIR "+(last.rir??"—")),E("small",stamp(ref.session.performed_at)+" · "+ref.session.workout_code));
- const copy=button("Copiar cargas anteriores",()=>{
+ const copy=button("Usar carga anterior en próxima serie",()=>{
  if(locked)return;
- for(const r of card.querySelectorAll("[data-row]")){
- const old=ref.rows.find(x=>Number(x.set_number)===Number(r.dataset.set));const field=r.querySelector('[data-v="load"]');
- if(old&&r.dataset.confirmed!=="yes"&&field.value==="")field.value=String(old.load);
- }
- message.textContent="Cargas copiadas como referencia; introduce las repeticiones y el RIR reales.";
+ const r=[...card.querySelectorAll("[data-row]")].find(row=>row.dataset.confirmed!=="yes"&&row.querySelector('[data-v="load"]').value==="");
+ if(!r){message.textContent="No hay una serie pendiente con carga vacía.";return}
+ const old=ref.rows.find(x=>Number(x.set_number)===Number(r.dataset.set));
+ if(!old){message.textContent="No hay una carga anterior para esa serie. Introdúcela manualmente.";return}
+ r.querySelector('[data-v="load"]').value=String(old.load);
+ message.textContent="Carga copiada como referencia. Introduce las repeticiones y el RIR reales.";
+ r.querySelector('[data-v="reps"]').focus();
  },"vm64-copy");copy.dataset.editAction="true";refBox.append(copy);
  }else refBox.append(E("p","No hay un registro comparable en el historial consultado.","muted"));
  head.after(refBox);
@@ -87,6 +89,7 @@ function mount({form,program,sessions,series,renderExercises}){
  const mark=button("✓",()=>{
  if(locked)return;
  if(r.dataset.confirmed==="yes"){
+ message.textContent="Serie abierta para edición. Confírmala nuevamente al terminar.";
  r.dataset.confirmed="no";fields(r).forEach(x=>x.disabled=false);mark.setAttribute("aria-pressed","false");mark.setAttribute("aria-label","Confirmar serie "+r.dataset.set);r.classList.remove("vm64-confirmed");setProgress();return;
  }
  if(!validValues(values(r))||fields(r).some(x=>!x.checkValidity())){message.textContent="Completa carga, repeticiones y RIR válidos antes de confirmar la serie "+r.dataset.set+".";const bad=fields(r).find(x=>x.value===""||!x.checkValidity());bad?.focus();return}
