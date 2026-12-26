@@ -1,0 +1,69 @@
+/* Vital Motion 0.6.3 — clinical performance refinement */
+:root{
+ --bg:#08111b;--panel:#111e2e;--line:#2b3b50;--muted:#c7d2e2;--cyan:#62ede5;--violet:#b7a8ff;--ink:#f7fafc;
+ --paper:#f7fafc;--paper-ink:#152539;--paper-muted:#526377;
+}
+body{background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6;font-weight:500}
+header{border-bottom:1px solid #2b3b50;padding:8px 0 15px;gap:12px}
+header strong{font-family:var(--display);font-size:22px;font-weight:600;letter-spacing:-.025em;text-transform:none;color:#f7fafc}
+header small{font-size:11px;color:#c7d2e2;font-weight:500;letter-spacing:.015em}
+.logo{display:block;width:52px;height:52px;border-radius:50%;overflow:hidden;background:#080c12;box-shadow:none;flex:none}
+.logo img{display:block;width:100%;height:100%;object-fit:contain}
+h1,h2,h3{font-weight:600;letter-spacing:-.035em}
+#dashboard>h1{font-size:clamp(26px,5vw,32px);font-weight:600}
+h2{font-size:clamp(21px,4vw,26px)}
+h3{font-size:19px}
+small,.muted,label{font-weight:500}
+small{font-size:12px}
+.connected{font-size:11px;letter-spacing:.055em;font-weight:700;text-transform:none;color:var(--cyan)}
+#status{font-weight:600;color:#c7d2e2}
+.notice{background:#111c2a;border-color:#293b50;border-left-color:#b7a8ff;color:#c7d2e2;font-size:12px;box-shadow:none}
+#login{color:var(--paper-ink);background:var(--paper);border:1px solid #dfe6ec;box-shadow:0 12px 32px #0003;border-radius:18px;padding:24px}
+#login .vm-login-brand{display:flex;align-items:center;gap:14px;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid #dce4ec}
+#login .vm-login-brand img{width:76px;height:76px;border-radius:50%;object-fit:contain;flex:none}
+#login .vm-login-brand strong{font-family:var(--display);font-weight:600;font-size:22px;line-height:1.1;display:block}
+#login .vm-login-brand small{font-size:11px;margin-top:4px}
+#login h1,#login h2{color:var(--paper-ink);font-weight:600}
+#login small,#login label,#login .muted{color:var(--paper-muted)}
+#login label{font-weight:600}
+#login input{color:var(--paper-ink);background:#fff;border-color:#a5b4c5;color-scheme:light}
+#login .error{color:#a12339}
+#login button.primary,.vm6-hero button.primary{background:#102a39;color:#fff;border-color:#102a39;box-shadow:none}
+#login button.primary:focus-visible,.vm6-hero button.primary:focus-visible{outline-color:#08776e}
+@media(hover:hover){#login button.primary:not(:disabled):hover,.vm6-hero button.primary:not(:disabled):hover{background:#1d4554;color:#fff}}
+.vm6-hero{background:var(--paper);border:1px solid #dfe6ec;border-radius:18px;color:var(--paper-ink);box-shadow:none;padding:20px}
+.vm6-hero::before{display:none}
+.vm6-hero h2,.vm6-hero h3{color:var(--paper-ink);font-weight:600}
+.vm6-hero h2{font-size:clamp(25px,5vw,32px);line-height:1.15}
+.vm6-hero h3{font-size:19px;margin:18px 0 5px}
+.vm6-hero p,.vm6-hero .muted,.vm6-hero small{color:var(--paper-muted)}
+.vm6-hero .connected{color:#155b63}
+.vm6-metrics{gap:12px}
+.vm6-card,.program,.vm6-pane .card,#historyBox{background:#111e2e;border:1px solid #2c3d52;border-radius:14px;box-shadow:none}
+.vm6-metrics .vm6-card{background:#111e2e;padding:15px 16px}
+.vm6-metrics .vm6-card::before{top:16px;bottom:16px;width:2px;background:var(--cyan)}
+.vm6-metrics .vm6-card:nth-child(even)::before{background:var(--violet)}
+.vm6-metrics strong,.vm6-metrics .vm6-card:nth-child(even) strong{color:#f7fafc;font-weight:600;font-size:32px;letter-spacing:-.04em}
+.vm6-metrics small{color:#c7d2e2;font-weight:500}
+.vm4-metric{background:#0c1725;border-color:#304357;border-radius:10px}
+.vm4-metric strong{color:#f7fafc;font-weight:600}
+.vm4-metric small{color:#c7d2e2}
+.vm6-pane>h2{font-weight:600;font-size:clamp(25px,4vw,30px);margin:5px 0 18px}
+.vm6-nav{background:#0e1928f7;border-color:#2b3b50;box-shadow:none}
+.vm6-nav-button{font-weight:600;color:#c7d2e2}
+.vm6-nav-button[aria-current="page"]{background:#1a3440;border-color:#31505a;color:var(--cyan)}
+.vm6-nav-button[aria-current="page"] .vm6-icon{filter:none}
+button,input,select{font-weight:500;box-shadow:none;border-color:#40536a}
+button{font-weight:600;background:#172638;color:#f7fafc}
+button.primary{background:var(--cyan);color:#10232c;border-color:var(--cyan);box-shadow:none}
+.vm6-account button{font-weight:600;background:#111e2e}
+fieldset{background:#0d1827;border-color:#304357}
+legend,.vm5-exercise>strong{font-family:var(--display);font-weight:600}
+summary{font-weight:600}
+.setline small{font-weight:600}
+.setline input{background:#101d2d;border-color:#43566d}
+th{text-transform:none;letter-spacing:0;font-weight:600;color:#c7d2e2;font-size:12px}
+.vm6-chip{font-weight:600;background:#242942;color:#dfd7ff;border-color:#494966}
+.vm6-archive select,.vm4-panel select{background:#0c1725}
+@media(max-width:380px){header strong{font-size:20px}.logo{width:46px;height:46px}.vm6-metrics .vm6-card{padding:12px}.vm6-metrics strong{font-size:28px}}
+@media(min-width:850px){.vm6-hero{padding:26px}.vm6-nav{border-radius:14px}.vm6-nav-button{font-weight:600}}
