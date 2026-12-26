@@ -1,0 +1,36 @@
+/* Alpha 0.6.4.1 — visual movement library and exercise hierarchy */
+.vm64-exercise{padding:16px 12px;background:#101b2e;border:1px solid #405573;border-radius:16px}
+.vm64-ex-head h3{font-family:var(--display);font-size:clamp(23px,6vw,31px);font-weight:600;letter-spacing:-.035em;margin:8px 0 14px;line-height:1.1}
+.vm64-count{color:#b1a0ff;font-size:12px;font-weight:600;letter-spacing:.01em}
+.vm641-dosage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 9px}
+.vm641-dosage>div{background:#172841;border:1px solid #334966;border-radius:10px;padding:10px 8px;min-width:0}
+.vm641-dosage small{font-size:10px;color:#c0cde0;white-space:nowrap}
+.vm641-dosage strong{font-family:var(--display);display:block;font-size:clamp(19px,5vw,25px);line-height:1.2;margin-top:4px;color:#f6f8ff;font-weight:600;font-variant-numeric:tabular-nums}
+.vm641-dosage>div:last-child strong{color:#b1a0ff}
+.vm641-guide{margin:15px 0;padding:12px;background:#0a1525;border:1px solid #344966;border-radius:13px;min-width:0}
+.vm641-guide-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.vm641-guide-title>small{font-weight:700;font-size:12px;color:#f6f8ff}
+.vm641-equipment{font-size:10px;color:#b7c6db}
+.vm641-poses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:8px}
+.vm641-poses figure{margin:0;min-width:0}
+.vm641-sketch{background:radial-gradient(ellipse at 50% 30%,#263a52,#152238 70%);border:1px solid #324861;border-radius:10px;overflow:hidden}
+.vm641-sketch svg{width:100%;height:auto;display:block}
+.vm641-poses figcaption{font-size:10px;color:#d5e2ef;margin:6px 0 0;text-align:center;line-height:1.4}
+.vm641-guide>small{font-size:10px;color:#b7c6db}
+.vm641-technique{margin-top:10px;padding:10px 0;border-top:1px solid #314662;border-bottom:0}
+.vm641-technique summary{font-size:12px;cursor:pointer;font-weight:700}
+.vm641-technique p{font-weight:600;color:#40e9e0;font-size:13px;margin:10px 0 5px}
+.vm641-technique ul{padding-left:18px;margin:9px 0}
+.vm641-technique li{font-size:12px;margin:5px 0;line-height:1.5}
+.vm641-video{display:block;text-align:center;border:1px solid #365b72;border-radius:9px;padding:10px 6px;margin:8px 0;color:#40e9e0;background:#142c3b;font-size:12px;font-weight:700;text-decoration:none;min-height:44px}
+.vm641-video:focus-visible{outline:2px solid #b1a0ff}
+.vm64-reference{background:#14243a;margin:13px 0 18px;border-left-width:2px}
+.vm64-reference strong{font-size:17px}
+.vm64-timer{background:#0c1728;border-color:#37516d;box-shadow:0 6px 18px #0003}
+.vm64-timer-head strong{font-size:30px}
+.vm64-timer-row{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}
+.vm64-set-row input{min-height:46px}
+.vm64-workout .setline{scroll-margin-top:155px}
+@media(min-height:700px){.vm64-timer{position:sticky;top:6px;z-index:5}.vm64-exercise{scroll-margin-top:155px}}
+@media(max-width:380px){.vm64-exercise{padding:13px 8px}.vm641-guide{padding:9px}.vm641-dosage{gap:4px}.vm641-dosage>div{padding:9px 5px}.vm641-dosage small{font-size:9px}}
+@media(min-width:850px){.vm641-poses{gap:12px}.vm641-sketch svg{max-height:200px}.vm641-guide{padding:16px}.vm64-exercise{padding:20px}}
