@@ -11,7 +11,7 @@ const timestamp=t=>new Date(t).toLocaleString("es-EC",{timeZone:zone,day:"2-digi
 function timedComparison(row,session,programs){
  const e=programs.find(p=>p.id===session.program_id)?.plan?.workouts?.find(w=>w.code===session.workout_code)?.exercises?.find(e=>e.key===row.exercise_key);
  if(row.seconds==null)return null;
- if(!e||e.mode!=="time"||!Number.isInteger(e.seconds_min)||!Number.isInteger(e.seconds_max)||row.side!=="bilateral"||row.unit!==e.unit||row.load_basis!==e.load_basis)return {status:"unknown",seconds:Number(row.seconds)};
+ if(session.format!=="completa"||!e||e.mode!=="time"||!Number.isInteger(e.seconds_min)||!Number.isInteger(e.seconds_max)||e.seconds_min>e.seconds_max||row.reps!=null||row.side!=="bilateral"||row.unit!==e.unit||row.load_basis!==e.load_basis)return {status:"unknown",seconds:Number(row.seconds)};
  const seconds=Number(row.seconds),n=Number(row.set_number);
  if(!Number.isFinite(seconds)||seconds<1||!Number.isInteger(n)||n<1||n>e.sets+(e.extra_sets??0))return {status:"unknown",seconds};
  return {status:seconds<e.seconds_min?"below":seconds>e.seconds_max?"above":"within",seconds,min:e.seconds_min,max:e.seconds_max,extra:n>e.sets};
@@ -104,14 +104,14 @@ function mount({programs,sessions,series,historyComplete,onNavigate}){
  const activity=E("section",undefined,"vm6-card vm65-activity");activity.append(E("h3","Actividad por día"));
  const grid=E("div",undefined,"vm65-calendar");grid.style.gridTemplateColumns="repeat(7,minmax(0,1fr))";
  for(const x of a.timeline){const cell=E("div",undefined,"vm65-day"+(x.count?" vm65-day-active":""));cell.title=x.date+": "+x.count+" sesiones";cell.setAttribute("aria-label",cell.title);cell.append(E("small",x.date.slice(-2)),E("strong",x.count||"·"));grid.append(cell)}
- activity.append(grid,E("small","Fechas de Ecuador · "+a.start+" a "+a.today+". Actividad registrada, no cumplimiento semanal."));body.append(activity);
+ activity.append(grid,E("small","Fechas de Ecuador · "+a.start+" a "+a.today+". Actividad registrada, no cumplimiento semanal."));
  const timed=E("section",undefined,"vm6-card vm6633-time-panel");timed.append(E("h3","Duración de ejercicios por tiempo"));
  if(a.timeComparable){const grid=E("div",undefined,"vm65-rir-grid");grid.append(metric("Por debajo",a.timeBelow),metric("En rango",a.timeIn),metric("Por encima",a.timeAbove));timed.append(grid,E("small",a.timeComparable+" series prescritas comparables · las extras se muestran por separado en cada sesión."))}
  else timed.append(E("p","No hay series prescritas por tiempo comparables en este intervalo.","muted"));
  const latest=a.audits.find(x=>x.status==="known"&&x.exerciseRows.some(y=>y.mode==="time"&&y.timedRows.length));
  if(latest){timed.append(E("h4","Última sesión por tiempo · "+timestamp(latest.session.performed_at)+" · v"+latest.program.version));for(const ex of latest.exerciseRows.filter(x=>x.mode==="time"))timed.append(timingCard(ex));}
  else if(a.series.some(r=>r.seconds!=null))timed.append(E("small","Hay registros por tiempo, pero no se pudo comparar su prescripción original o el historial es parcial."));
- timed.append(E("small","El rango se toma de la versión histórica. Superarlo no equivale automáticamente a mejorar."),button("Ver historial de sesiones",()=>onNavigate("history")));body.append(timed);
+ timed.append(E("small","El rango se toma de la versión histórica. Superarlo no equivale automáticamente a mejorar."),button("Ver historial de sesiones",()=>onNavigate("history")),button("Ver evolución por ejercicio",()=>onNavigate("progress")));body.append(timed,activity);
  const dosage=E("section",undefined,"vm6-card vm65-dosage");dosage.append(E("h3","Prescripción frente a registro"),E("p","Compara cada sesión con la versión del programa que tenía asignada, no con la versión actual.","muted"));
  if(a.known.length){
  dosage.append(progress("Series registradas",a.recorded,a.expected,a.recorded+" / "+a.expected+" prescritas · "+a.known.length+" sesiones comparables"),progress("Repeticiones en rango",a.repIn,a.repComparable,a.repIn+" / "+a.repComparable+" series evaluables"));
