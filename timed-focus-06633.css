@@ -41,3 +41,32 @@
 @media(min-width:850px){.vm6633-dial{width:108px;height:108px;flex-basis:108px}.vm-focus .vm6633-dial-inner strong{font-size:25px}.vm-focus .vm663-timed .setline{grid-template-columns:30px minmax(0,1fr) minmax(0,1.2fr) 48px;gap:12px}.vm6633-control-line{grid-template-columns:minmax(100px,160px) minmax(100px,160px)}}
 @media(max-width:380px){.vm6633-dial{width:78px;height:78px;flex-basis:78px}.vm-focus .vm6633-dial-inner strong{font-size:19px}.vm-focus .vm6633-timer .vm64-timer-row button{font-size:11px;padding:6px}.vm-focus .vm663-timed .setline{grid-template-columns:18px minmax(0,1fr) minmax(0,1.1fr) 38px;gap:5px}}
 @media(max-height:650px){.vm-focus .vm6633-timer{position:static}}
+
+/* Focus Isometric 2.0 — keep strength timer compact; prioritize the shared dial for timed work. */
+.vm-focus .vm6633-timer:not(.vm6633-isometric) .vm6633-dial{display:none}
+.vm-focus .vm6633-timer:not(.vm6633-isometric) .vm6633-timer-text>strong{position:static;width:auto;height:auto;clip-path:none;overflow:visible;display:block}
+.vm-focus .vm6633-isometric{position:static;margin:12px 0 16px;padding:16px;background:#0b1524}
+.vm-focus .vm6633-isometric .vm-focus-timer-main{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.vm-focus .vm6633-isometric .vm64-timer-head{justify-content:center;flex-direction:column;gap:4px}
+.vm-focus .vm6633-isometric .vm6633-dial{width:180px;height:180px;flex:0 0 180px;padding:7px}
+.vm-focus .vm6633-isometric .vm6633-dial-inner strong{font-size:42px;font-weight:600;letter-spacing:-.03em}
+.vm-focus .vm6633-isometric .vm6633-dial-inner small{font-size:11px;letter-spacing:.12em}
+.vm-focus .vm6633-isometric .vm6633-timer-text>small{font-size:12px;text-align:center}
+.vm-focus .vm6633-isometric .vm64-timer-row{justify-content:center;gap:8px}
+.vm-focus .vm6633-isometric .vm64-timer-row button{flex:1;max-width:260px;font-size:14px;min-height:44px}
+.vm-focus .vm6633-isometric .vm6633-controls{max-width:420px;margin:0 auto}
+.vm-focus .vm6633-isometric .vm6633-control-line{grid-template-columns:minmax(62px,.65fr) minmax(160px,1.7fr);gap:10px}
+.vm6633-stepper{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:4px;align-items:center;margin-top:4px}
+.vm-focus .vm6633-stepper button{min-width:0;min-height:40px;padding:4px;margin:0;font-size:13px;color:#40e9e0}
+.vm-focus .vm6633-stepper input{min-width:0;text-align:center;margin:0;height:40px;font-variant-numeric:tabular-nums}
+.vm-focus .vm6633-isometric .vm64-timer-row button:first-child{background:#153b49;border-color:#40e9e0;color:#dffcf9}
+.vm-focus .vm6633-isometric[data-phase="rest"] .vm64-timer-row button:first-child{background:#27213c;border-color:#b1a0ff;color:#eee7ff}
+.vm-focus .vm663-timed .setline{grid-template-columns:28px minmax(64px,105px) minmax(70px,120px) 44px;justify-content:space-between;gap:8px}
+.vm-focus .vm663-timed .vm64-set-header{padding:0 2px}
+.vm-focus .vm663-timed .vm64-set-row input{width:100%;min-height:42px}
+.vm-focus .vm6633-load-hint{display:block;font-size:11px;margin:6px 0;color:#b7c6db}
+.vm6633-alerts{display:flex;flex-wrap:wrap;gap:8px 16px;margin:7px 0}
+.vm6633-alerts label{display:flex;align-items:center;gap:6px;font-size:12px;margin:0;color:#b7c6db}
+.vm6633-alerts input[type=checkbox]{width:16px;height:16px;min-height:0;margin:0;accent-color:#40e9e0}
+@media(min-width:850px){.vm-focus .vm6633-isometric .vm6633-dial{width:210px;height:210px;flex-basis:210px}.vm-focus .vm6633-isometric .vm6633-dial-inner strong{font-size:49px}.vm-focus .vm663-timed .setline{grid-template-columns:32px minmax(80px,135px) minmax(80px,160px) 48px;justify-content:space-between}.vm-focus .vm6633-isometric .vm-focus-timer-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}.vm-focus .vm6633-isometric .vm64-timer-row{flex-direction:column;align-items:stretch}.vm-focus .vm6633-isometric .vm64-timer-row button{width:100%;max-width:none}}
+@media(max-width:380px){.vm-focus .vm6633-isometric{padding:10px}.vm-focus .vm6633-isometric .vm6633-dial{width:160px;height:160px;flex-basis:160px}.vm-focus .vm6633-isometric .vm6633-dial-inner strong{font-size:36px}.vm-focus .vm663-timed .setline{grid-template-columns:18px minmax(45px,80px) minmax(55px,95px) 38px;gap:4px}.vm6633-stepper{grid-template-columns:34px minmax(0,1fr) 34px}}
