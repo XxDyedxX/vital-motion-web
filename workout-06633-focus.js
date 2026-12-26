@@ -59,13 +59,13 @@ function mount({form,program,sessions,series,renderExercises,programs=[]}){
  function stopInterval(){if(interval!==null){clearInterval(interval);interval=null}}
  function paintTimer(){
  if(!section.isConnected){stopInterval();return}
- const control=timedControls.get(cards[current]);const now=Date.now();let state=timerVisualState({active:activeMeasure,restEnd:end,restTotal,finished,duration,now});const restJustEnded=!!end&&state.left===0&&!activeMeasure;if(control&&!activeMeasure&&(!end||restJustEnded)){const target=control.target();state={phase:"ready-work",left:target,total:target,ratio:target?1:0}}const left=state.left;
+ const control=timedControls.get(cards[current]);timer.classList.toggle("vm6633-isometric",!!control);const now=Date.now();let state=timerVisualState({active:activeMeasure,restEnd:end,restTotal,finished,duration,now});const restJustEnded=!!end&&state.left===0&&!activeMeasure;if(control&&!activeMeasure&&(!end||restJustEnded)){const target=control.target();state={phase:"ready-work",left:target,total:target,ratio:target?1:0}}const left=state.left;
  const display=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
  const work=state.phase==="work",readyWork=state.phase==="ready-work";timer.dataset.phase=state.phase;dial.style.setProperty("--vm-clock-progress",(state.ratio*100)+"%");dialTime.textContent=display;time.textContent=display;phaseLabel.textContent=work?"Ejecución · serie "+activeMeasure.row.dataset.set:readyWork?"Objetivo de ejecución":"Descanso";dialPhase.textContent=work?"EJECUCIÓN":readyWork?"LISTO":state.phase==="done"?"LISTO":"DESCANSO";
- if(work){startButton.textContent="Finalizar antes";stopButton.hidden=true;settings.hidden=true;timedHost.hidden=true;return}
+ if(work){startButton.disabled=locked;startButton.textContent="Finalizar antes";stopButton.hidden=true;settings.hidden=true;timedHost.hidden=true;return}
  settings.hidden=false;timedHost.hidden=!control||!!(end&&!restJustEnded);
  if(restJustEnded){end=0;finished=true;stopInterval();stopButton.hidden=true;timerNote.textContent="Descanso finalizado";timer.classList.add("vm64-timer-done");}
- if(readyWork){startButton.textContent="Iniciar serie";startButton.disabled=locked||!control.hasPending();stopButton.hidden=true}else{startButton.disabled=locked;startButton.textContent=end?"Reiniciar":"Iniciar";if(restJustEnded){timer.dataset.phase="done";dialPhase.textContent="LISTO"}}
+ if(readyWork){startButton.textContent=control.hasPending()?"Iniciar serie":"Series resueltas";startButton.disabled=locked||!control.hasPending()||!control.target();stopButton.hidden=true}else{startButton.disabled=locked;startButton.textContent=end?"Reiniciar":"Iniciar";if(restJustEnded){timer.dataset.phase="done";dialPhase.textContent="LISTO"}}
  }
  function startTimer(manual=false,origin=Date.now()){if(activeMeasure){message.textContent="Termina el ejercicio antes de iniciar el descanso.";return}manualPending=manual;finished=false;restTotal=duration;end=origin+duration*1000;startButton.textContent="Reiniciar";stopButton.hidden=false;timer.classList.remove("vm64-timer-done");timerNote.textContent=(manual?"Manual":"Automático")+" · "+program.plan.workouts[selected].exercises[current].name;stopInterval();paintTimer();if(end)interval=setInterval(paintTimer,250)}
  function resetTimer(){end=0;manualPending=false;finished=false;startButton.textContent="Iniciar";stopButton.hidden=true;stopInterval();timer.classList.remove("vm64-timer-done");timerNote.textContent="Descanso de referencia · ajustable";paintTimer()}
@@ -98,7 +98,7 @@ function mount({form,program,sessions,series,renderExercises,programs=[]}){
  paintTimer();
  }
  function show(i,scroll=false){
- if(i<0||i>=cards.length)return;if(activeMeasure&&i!==current){jump.value=String(current);message.textContent="Detén la medición de la serie antes de cambiar de ejercicio.";return}const changed=current!==i;current=i;cards.forEach((c,j)=>{c.hidden=j!==i;if(changed){const g=c.querySelector(".vm-focus-guide"),b=c.querySelector(".vm-focus-guide-button");if(g)g.hidden=true;if(b){b.setAttribute("aria-expanded","false");b.textContent="Guía"}const a=c.querySelector(".vm66-adapt");if(a)a.open=false}});jump.value=String(i);prev.disabled=i===0;next.disabled=i===cards.length-1;timedHost.replaceChildren();const control=timedControls.get(cards[i]);if(control){timedHost.append(control.node);control.refresh()}configureRest(i);paintTimer();
+ if(i<0||i>=cards.length)return;if(activeMeasure&&i!==current){jump.value=String(current);message.textContent="Detén la medición de la serie antes de cambiar de ejercicio.";return}const changed=current!==i;current=i;cards.forEach((c,j)=>{c.hidden=j!==i;if(changed){const g=c.querySelector(".vm-focus-guide"),b=c.querySelector(".vm-focus-guide-button");if(g)g.hidden=true;if(b){b.setAttribute("aria-expanded","false");b.textContent="Guía"}const a=c.querySelector(".vm66-adapt");if(a)a.open=false}});jump.value=String(i);prev.disabled=i===0;next.disabled=i===cards.length-1;timedHost.replaceChildren();const control=timedControls.get(cards[i]);if(control){timedHost.append(control.node);control.refresh();const header=cards[i].querySelector(".vm64-set-header");if(header)header.before(timer)}else form.insertBefore(timer,exercises);configureRest(i);paintTimer();
  if(scroll)cards[i].scrollIntoView({block:"nearest",behavior:"auto"});
  }
  jump.addEventListener("change",()=>show(Number(jump.value)));
@@ -120,14 +120,14 @@ function mount({form,program,sessions,series,renderExercises,programs=[]}){
  if(timed){
  const node=E("div",undefined,"vm6633-controls"),line=E("div",undefined,"vm6633-control-line"),targetLabel=E("label","Objetivo (s)"),seriesLabel=E("label","Serie"),seriesSelect=E("select"),hint=E("small");
  targetInput=E("input");targetInput.type="number";targetInput.min="1";targetInput.max="3600";targetInput.step="1";targetInput.value=String(ex.seconds_min);targetInput.inputMode="numeric";targetInput.setAttribute("aria-label","Objetivo de duración en segundos");targetInput.dataset.editAction="true";seriesSelect.setAttribute("aria-label","Serie para temporizador");seriesSelect.dataset.editAction="true";
- targetLabel.append(targetInput);seriesLabel.append(seriesSelect);line.append(seriesLabel,targetLabel);node.append(line,hint);
+ const stepper=E("div",undefined,"vm6633-stepper");const step=(delta)=>{const n=Number(targetInput.value)||ex.seconds_min;targetInput.value=String(Math.max(1,Math.min(3600,n+delta)));updateTarget()};const minus=button("−5",()=>step(-5)),plus=button("+5",()=>step(5));minus.setAttribute("aria-label","Reducir objetivo cinco segundos");plus.setAttribute("aria-label","Aumentar objetivo cinco segundos");minus.dataset.editAction=plus.dataset.editAction="true";stepper.append(minus,targetInput,plus);targetLabel.append(stepper);seriesLabel.append(seriesSelect);line.append(seriesLabel,targetLabel);node.append(line,hint);
  const pending=()=>[...card.querySelectorAll("[data-row]")].filter(r=>!r.hidden&&!r.dataset.omitted&&r.dataset.confirmed!=="yes");
- const control={node,target(){const s=durationTargetState(targetInput.value,ex);return s.valid?s.target:0},hasPending(){return pending().length>0},refresh(){const old=seriesSelect.value;const list=pending();seriesSelect.replaceChildren();for(const r of list){const opt=E("option",(r.dataset.extra==="yes"?"+":"")+r.dataset.set);opt.value=r.dataset.set;seriesSelect.append(opt)}if(list.some(r=>r.dataset.set===old))seriesSelect.value=old;else if(list.length)seriesSelect.value=list[0].dataset.set;seriesSelect.disabled=locked||!list.length;targetInput.disabled=locked;},start(){const r=pending().find(r=>r.dataset.set===seriesSelect.value);if(r)rowStarts.get(r)?.()}};
+ const control={node,target(){const s=durationTargetState(targetInput.value,ex);return s.valid?s.target:0},hasPending(){return pending().length>0},refresh(){const old=seriesSelect.value;const list=pending();seriesSelect.replaceChildren();for(const r of list){const opt=E("option",(r.dataset.extra==="yes"?"+":"")+r.dataset.set);opt.value=r.dataset.set;seriesSelect.append(opt)}if(list.some(r=>r.dataset.set===old))seriesSelect.value=old;else if(list.length)seriesSelect.value=list[0].dataset.set;seriesSelect.disabled=locked||!list.length;targetInput.disabled=locked;minus.disabled=plus.disabled=locked;},start(){const r=pending().find(r=>r.dataset.set===seriesSelect.value);if(r)rowStarts.get(r)?.()}};
  const updateTarget=()=>{const state=durationTargetState(targetInput.value,ex);hint.textContent=!state.valid?"Introduce 1–3600 s.":state.relation==="above"?"Por encima del rango prescrito. Solo si tu profesional lo permite.":state.relation==="below"?"Por debajo del rango prescrito.":"Prescrito: "+ex.seconds_min+"–"+ex.seconds_max+" s";hint.classList.toggle("vm6632-outside",state.valid&&state.relation!=="within");if(cards[current]===card)paintTimer()};targetInput.addEventListener("input",updateTarget);timedControls.set(card,control);updateTarget();
  }
  const validTempo=typeof ex.tempo==="string"&&/^(10|[0-9])-(10|[0-9])-(10|[0-9])-(10|[0-9])$/.test(ex.tempo)&&ex.tempo!=="0-0-0-0";
  const facts=E("div",undefined,"vm-focus-facts");
- facts.append(E("small",ex.unit+" · "+(bases[ex.load_basis]||ex.load_basis)),E("small",(ex.rest_seconds===prescribedRest(ex)?"Descanso: ":"Referencia: ")+prescribedRest(ex)+" s"));
+ facts.append(E("small",timed&&ex.unit==="PC"?"Peso corporal":ex.unit+" · "+(bases[ex.load_basis]||ex.load_basis)),E("small",(ex.rest_seconds===prescribedRest(ex)?"Descanso: ":"Referencia: ")+prescribedRest(ex)+" s"));
  if(validTempo){const t=E("small","Tempo "+ex.tempo);t.title="Excéntrica · pausa en elongación · concéntrica · pausa en acortamiento";facts.append(t)}
  const advanced=E("div",undefined,"vm662-athlete");
  if(validTempo){advanced.append(E("strong","Tempo "+ex.tempo));const phases=E("div",undefined,"vm662-tempo");ex.tempo.split("-").forEach((n,j)=>{const b=E("div");b.append(E("strong",n+" s"),E("small",["Excéntrica","Pausa elong.","Concéntrica","Pausa acort."][j]));phases.append(b)});advanced.append(phases)}
@@ -143,7 +143,7 @@ function mount({form,program,sessions,series,renderExercises,programs=[]}){
  const option=E("option",ex.name);option.value=String(i);jump.append(option);
  const ref=latestReference(ex,sessions,series),refBox=E("div",undefined,"vm64-reference");refBox.append(E("small","Último registro comparable"));
  if(ref){
- const last=ref.rows[ref.rows.length-1];refBox.append(E("strong",fmt(last.load)+" "+last.unit+" × "+(timed?last.seconds+" s":last.reps+" reps · RIR "+(last.rir??"—"))),E("small",stamp(ref.session.performed_at)+" · "+ref.session.workout_code));
+ const last=ref.rows[ref.rows.length-1];const mean=ref.rows.reduce((s,r)=>s+Number(r.seconds??0),0)/ref.rows.length;refBox.append(E("strong",timed?fmt(Math.round(mean*10)/10)+" s de media"+(ex.unit==="PC"&&ref.rows.every(r=>Number(r.load)===0)?" · Peso corporal":" · Carga máx. "+fmt(Math.max(...ref.rows.map(r=>Number(r.load))))+" "+ex.unit):fmt(last.load)+" "+last.unit+" × "+last.reps+" reps · RIR "+(last.rir??"—")),E("small",stamp(ref.session.performed_at)+" · "+ref.session.workout_code));
  const prevPlan=programs.find(p=>p.id===ref.session.program_id),prevEx=prevPlan?.plan?.workouts?.find(w=>w.code===ref.session.workout_code)?.exercises?.find(e=>e.key===ex.key);
  if(prevEx&&(prevEx.tempo??"")!==(ex.tempo??""))refBox.append(E("small","Tempo anterior: "+(prevEx.tempo??"no prescrito")+" · actual: "+(ex.tempo??"no prescrito")+". Compara la carga con cautela."));
  else if(!prevEx&&ex.tempo)refBox.append(E("small","No se pudo verificar el tempo de la sesión anterior."));
@@ -156,12 +156,12 @@ function mount({form,program,sessions,series,renderExercises,programs=[]}){
  r.querySelector('[data-v="load"]').value=String(old.load);
  message.textContent=timed?"Carga copiada. Registra la duración real.":"Carga copiada como referencia. Introduce las repeticiones y el RIR reales.";
  r.querySelector(timed?'[data-v="seconds"]':'[data-v="reps"]').focus();
- },"vm64-copy");copy.dataset.editAction="true";refBox.append(copy);
+ },"vm64-copy");copy.dataset.editAction="true";if(!(timed&&ex.unit==="PC"&&ref.rows.every(r=>Number(r.load)===0)))refBox.append(copy);
  }else refBox.append(E("p","No hay un registro comparable en el historial consultado.","muted"));
  (cue||facts).after(refBox);
- const header=card.querySelector(".setline");if(header){header.classList.add("vm64-set-header");header.append(E("small","OK"))}
+ const header=card.querySelector(".setline");if(header){header.classList.add("vm64-set-header");if(timed&&ex.unit==="PC")header.children[1].textContent="Carga*";header.append(E("small","OK"))}
  for(const r of card.querySelectorAll("[data-row]")){
- r.classList.add("vm64-set-row");r.dataset.confirmed="no";r.dataset.everConfirmed="no";if(Number(r.dataset.set)>ex.sets){r.dataset.extra="yes";r.hidden=true;r.firstElementChild.textContent="+"+r.dataset.set;r.firstElementChild.title="Serie adicional";}
+ if(timed&&ex.unit==="PC"){card.classList.add("vm6633-bodyweight");const load=r.querySelector('[data-v="load"]');load.placeholder="0";load.setAttribute("aria-label",ex.name+" carga registrada (0 si no hay carga externa), serie "+r.dataset.set)}r.classList.add("vm64-set-row");r.dataset.confirmed="no";r.dataset.everConfirmed="no";if(Number(r.dataset.set)>ex.sets){r.dataset.extra="yes";r.hidden=true;r.firstElementChild.textContent="+"+r.dataset.set;r.firstElementChild.title="Serie adicional";}
  const mark=button("✓",()=>{
  if(locked)return;
  if(activeMeasure){message.textContent="Detén la medición antes de confirmar o editar una serie.";return}
@@ -170,6 +170,7 @@ function mount({form,program,sessions,series,renderExercises,programs=[]}){
  message.textContent="Serie abierta para edición. Confírmala nuevamente al terminar.";
  r.dataset.confirmed="no";fields(r).forEach(x=>x.disabled=false);mark.setAttribute("aria-pressed","false");mark.setAttribute("aria-label","Confirmar serie "+r.dataset.set);r.classList.remove("vm64-confirmed");setProgress();return;
  }
+ if(timed&&ex.unit==="PC"){const load=r.querySelector('[data-v="load"]'),seconds=r.querySelector('[data-v="seconds"]');if(load.value===""&&seconds.value!=="")load.value="0"}
  if(!(timed?validTimed(values(r)):validValues(values(r)))||fields(r).some(x=>!x.checkValidity())){message.textContent=(timed?"Completa carga y duración real válidas":"Completa carga, repeticiones y RIR válidos")+" antes de confirmar la serie "+r.dataset.set+".";const bad=fields(r).find(x=>x.value===""||!x.checkValidity());bad?.focus();return}
  r.dataset.confirmed="yes";fields(r).forEach(x=>x.disabled=true);mark.setAttribute("aria-pressed","true");mark.setAttribute("aria-label","Editar serie "+r.dataset.set);r.classList.add("vm64-confirmed");const decision=restDecision({end,manualPending,alreadyConfirmed:r.dataset.everConfirmed==="yes"||r.dataset.restStarted==="yes",now:Date.now()});
  r.dataset.everConfirmed="yes";manualPending=decision.manualPending;
@@ -194,6 +195,7 @@ function mount({form,program,sessions,series,renderExercises,programs=[]}){
  })}r.append(mark);
  for(const x of fields(r)){x.autocomplete="off";x.addEventListener("input",()=>{message.textContent=""})}
  }
+ if(timed&&ex.unit==="PC")card.append(E("small","* Carga registrada: deja vacía si no hay carga externa (se guarda 0 al confirmar).","vm6633-load-hint"));
  const adapt=E("details",undefined,"vm66-adapt");adapt.append(E("summary","Adaptar ejercicio"),E("small","La prescripción original se conserva. Registra únicamente lo realizado."));
  const reason=E("select");reason.setAttribute("aria-label","Motivo de omisión");
  for(const [v,l] of [["","Seleccionar motivo"],["fatiga","Fatiga"],["dolor","Dolor"],["tiempo","Falta de tiempo"],["equipo","Equipo no disponible"],["otro","Otro motivo"]]){const o=E("option",l);o.value=v;reason.append(o)}
@@ -254,7 +256,7 @@ function mount({form,program,sessions,series,renderExercises,programs=[]}){
  workout.onchange=()=>{
  if(locked){workout.value=String(selected);return}
  if(dirty()&&!confirm("Cambiar de sesión descartará las series no guardadas. ¿Continuar?")){workout.value=String(selected);return}
- stopMeasure(true);timedHost.replaceChildren();selected=Number(workout.value);restOverrides.clear();rpe.value="";message.textContent="";resetTimer();renderExercises();decorate();
+ stopMeasure(true);form.insertBefore(timer,exercises);timedHost.replaceChildren();selected=Number(workout.value);restOverrides.clear();rpe.value="";message.textContent="";resetTimer();renderExercises();decorate();
  };
  decorate();
  return Object.freeze({validate,lock,dirty,dispose:()=>{stopInterval();stopMeasure(true)}});
