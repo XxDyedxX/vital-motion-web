@@ -1,0 +1,25 @@
+/* Alpha 0.6.3.1 — restored 0.6.2 palette, quieter typography, single-brand login. */
+.logo{display:block;width:52px;height:52px;flex:none;border-radius:50%;overflow:hidden;background:#070c17;box-shadow:none}
+.logo img{width:100%;height:100%;display:block;object-fit:contain}
+header strong{font-family:var(--display);font-weight:600;font-size:22px;letter-spacing:-.025em}
+header small{font-weight:500}
+h1,h2,h3{font-weight:600;letter-spacing:-.025em}
+button,summary{font-weight:700}
+.connected{font-weight:700;letter-spacing:.065em}
+.vm6-metrics strong,.vm4-metric strong{font-weight:600}
+main:has(#login:not([hidden])){max-width:460px;min-height:100svh;padding:clamp(22px,7vh,72px) 22px 28px;display:flex;flex-direction:column;justify-content:center}
+main:has(#login:not([hidden]))>header,main:has(#login:not([hidden]))>.notice,main:has(#login:not([hidden]))>.vm-footer{display:none}
+#login{width:100%;max-width:none;margin:0;background:transparent;border:0;box-shadow:none;padding:0}
+.vm-login-brand{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;margin:0 0 27px}
+.vm-login-brand img{width:124px;height:124px;border-radius:50%;object-fit:contain;background:#080d15;margin-bottom:22px;box-shadow:0 0 0 1px #33455e}
+#login h1{font-family:var(--display);font-weight:600;font-size:32px;line-height:1.15;margin:0 0 8px;color:#f6f8ff}
+#login .vm-login-brand p{margin:0;font-size:14px;color:#b7c6db;line-height:1.5}
+#login label{font-weight:600;font-size:13px;margin:16px 0 7px;color:#d6e1ef}
+#login input{background:#101b2e;color:#f6f8ff;min-height:50px;border:1px solid #3a5273;box-shadow:none;border-radius:11px}
+#login input:focus{border-color:#40e9e0;outline-offset:2px}
+#login button.primary{margin-top:22px;min-height:50px;box-shadow:none;font-size:15px;font-weight:700}
+#loginMsg:empty{display:none}
+.vm-login-note{text-align:center;color:#aabbd0;font-size:11px;line-height:1.6;margin:22px auto 0;max-width:340px}
+.vm-login-version{text-align:center;color:#b7c6db;font-size:11px;margin-top:10px}
+@media(max-height:680px){main:has(#login:not([hidden])){justify-content:flex-start;padding-top:24px}.vm-login-brand img{width:100px;height:100px;margin-bottom:15px}.vm-login-brand{margin-bottom:18px}}
+@media(min-width:850px){main:has(#login:not([hidden])){padding-left:20px;padding-right:20px}}
